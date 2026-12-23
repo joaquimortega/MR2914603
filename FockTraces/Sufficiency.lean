@@ -16,7 +16,7 @@ The conditions of Theorems 9–13 are sufficient: the function
 
 ## Implementation notes
 
-* The function is `lagrangeSum g d d σ a N`, with `d = c/g'` and any centre `a ∈ Λ`: the functions
+* The function is `lagrangeSum g d σ a N`, with `d = c/g'` and any centre `a ∈ Λ`: the functions
   obtained with two centres are equal, on `Λ` because both take the values `c`, and off `Λ` because
   both are `g` times a principal value.  On the cell of `b` the centre `b` is used.  As the bound on
   a cell holds at the point of `Λ` too, the fact that `Λ` is a null set is not used.
@@ -107,7 +107,7 @@ theorem exists_memFock_of_transformSummable {φ : ℂ → ℝ} {μ : Measure ℂ
       exact ⟨S, fun _ _ ↦ hS⟩
     · exact ⟨0, fun h1 h2 ↦ (h ⟨h1, h2⟩).elim⟩
   choose S hS' using hS'
-  set F : ℂ → ℂ → ℂ := fun a ↦ lagrangeSum g d d (fun j ↦ S (j + 1) a) a N with hF
+  set F : ℂ → ℂ → ℂ := fun a ↦ lagrangeSum g d (fun j ↦ S (j + 1) a) a N with hF
   have hFΛ : ∀ a ∈ zeroSet g, ∀ l ∈ zeroSet g, F a l = c l := fun a ha l hl ↦ by
     simp only [hF]
     rw [lagrangeSum_apply_zero hN1 ha hl]
@@ -141,7 +141,7 @@ theorem exists_memFock_of_transformSummable {φ : ℂ → ℝ} {μ : Measure ℂ
       ENNReal.ofReal (massRadius μ b ^ N *
         ∑' l : ↥(zeroSet g \ {(b : ℂ)}), ‖d l‖ / dist (b : ℂ) l ^ (N + 1))) with hX
   refine memFock_of_cell_bounds hφ hg hp
-    (differentiable_lagrangeSum hg.differentiable _ _ (hsum a₀ ha₀)) (X := X) ?_ fun b z hz ↦ ?_
+    (differentiable_lagrangeSum hg.differentiable _ (hsum a₀ ha₀)) (X := X) ?_ fun b z hz ↦ ?_
   · refine tsum_rpow_const_mul_ne_top hp0.le ENNReal.ofReal_ne_top
       (tsum_rpow_add_ne_top hp (tsum_rpow_add_ne_top hp ?_ ?_) htail)
     · refine ne_of_eq_of_ne (tsum_congr fun b ↦ ?_) hdp.ne
@@ -202,7 +202,7 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
   choose S B hS' using hS'
   set σ : ℂ → ℕ → ℂ := fun b j ↦
     if j = 0 then (if b = 0 then 0 else S₀ b - d 0 / b - d b / b) else S (j + 1) b with hσ
-  set F : ℂ → ℂ → ℂ := fun a ↦ lagrangeSum g d d (σ a) a N with hF
+  set F : ℂ → ℂ → ℂ := fun a ↦ lagrangeSum g d (σ a) a N with hF
   have hFΛ : ∀ a ∈ zeroSet g, ∀ l ∈ zeroSet g, F a l = c l := fun a ha l hl ↦ by
     simp only [hF]
     rw [lagrangeSum_apply_zero hN1 ha hl]
@@ -315,7 +315,7 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
       have := le_abs_self (B (j + 1))
       have := abs_nonneg M₀
       linarith
-  refine ⟨F 0, ⟨differentiable_lagrangeSum hg.differentiable _ _ (hsum 0 h0Λ), ?_⟩, hFΛ 0 h0Λ⟩
+  refine ⟨F 0, ⟨differentiable_lagrangeSum hg.differentiable _ (hsum 0 h0Λ), ?_⟩, hFΛ 0 h0Λ⟩
   rw [fockNorm, ite_eq_left rfl]
   refine lt_of_le_of_lt (iSup_le fun z ↦ ?_)
     (ENNReal.ofReal_lt_top (r := K * (M + N * B₁ + C₈ * M)))

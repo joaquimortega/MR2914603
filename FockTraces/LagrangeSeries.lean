@@ -52,6 +52,7 @@ section Lp
 
 variable {ι : Type*} {p : ℝ} {X Y Z : ι → ℝ≥0∞}
 
+/-- A sum of two `ℓ^p` families is in `ℓ^p`. -/
 lemma tsum_rpow_add_ne_top (hp : 1 ≤ p) (hX : ∑' i, X i ^ p ≠ ∞) (hY : ∑' i, Y i ^ p ≠ ∞) :
     ∑' i, (X i + Y i) ^ p ≠ ∞ := by
   refine ne_top_of_le_ne_top (b := ∑' i, 2 ^ (p - 1) * (X i ^ p + Y i ^ p)) ?_
@@ -60,12 +61,14 @@ lemma tsum_rpow_add_ne_top (hp : 1 ≤ p) (hX : ∑' i, X i ^ p ≠ ∞) (hY : �
   exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp))
     (ENNReal.add_ne_top.2 ⟨hX, hY⟩)
 
+/-- A finite multiple of an `ℓ^p` family is in `ℓ^p`. -/
 lemma tsum_rpow_const_mul_ne_top (hp : 0 ≤ p) {K : ℝ≥0∞} (hK : K ≠ ∞)
     (hX : ∑' i, X i ^ p ≠ ∞) : ∑' i, (K * X i) ^ p ≠ ∞ := by
   simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp]
   rw [ENNReal.tsum_mul_left]
   exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp hK) hX
 
+/-- A finite sum of `ℓ^p` families is in `ℓ^p`. -/
 lemma tsum_rpow_finset_sum_ne_top {κ : Type*} (hp : 1 ≤ p) (J : Finset κ) {W : κ → ι → ℝ≥0∞}
     (h : ∀ j ∈ J, ∑' i, W j i ^ p ≠ ∞) : ∑' i, (∑ j ∈ J, W j i) ^ p ≠ ∞ := by
   classical
@@ -108,8 +111,8 @@ lemma HasTailBound.summable {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingM
 /-- The entire function
 `d_a g(z)/(z - a) + g(z) ∑_{λ ≠ a} d_λ (z - a)^N/((λ - a)^N (z - λ)) - g(z) ∑_{j<N} σ_j (z-a)^j`,
 where `Λ = Z(g)`. -/
-def lagrangeSum (g d σ' : ℂ → ℂ) (σ : ℕ → ℂ) (a : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
-  σ' a * dslope g a z + ∑' l : ↥(zeroSet g \ {a}), d l * ((z - a) / (l - a)) ^ N * dslope g l z -
+def lagrangeSum (g d : ℂ → ℂ) (σ : ℕ → ℂ) (a : ℂ) (N : ℕ) (z : ℂ) : ℂ :=
+  d a * dslope g a z + ∑' l : ↥(zeroSet g \ {a}), d l * ((z - a) / (l - a)) ^ N * dslope g l z -
     g z * ∑ j ∈ Finset.range N, σ j * (z - a) ^ j
 
 /-- The absolutely convergent part `∑_{λ ≠ a} d_λ (z - a)^N/((λ - a)^N (z - λ))`. -/
@@ -199,9 +202,10 @@ private lemma summable_term (hg : Differentiable ℂ g)
   obtain ⟨K, H⟩ := exists_norm_term_le (d := d) hg a N ‖z‖
   exact (hd.mul_left K).of_norm_bounded fun l ↦ H z le_rfl l l.property
 
-lemma differentiable_lagrangeSum (hg : Differentiable ℂ g) (σ' : ℂ → ℂ) (σ : ℕ → ℂ)
+/-- `lagrangeSum` is entire. -/
+lemma differentiable_lagrangeSum (hg : Differentiable ℂ g) (σ : ℕ → ℂ)
     (hd : Summable fun l : ↥(zeroSet g \ {a}) ↦ ‖d l‖ / dist a l ^ (N + 1)) :
-    Differentiable ℂ (lagrangeSum g d σ' σ a N) := by
+    Differentiable ℂ (lagrangeSum g d σ a N) := by
   have hds : ∀ l : ℂ, Differentiable ℂ (dslope g l) := fun l ↦
     differentiableOn_univ.1 ((differentiableOn_dslope univ_mem).2 hg.differentiableOn)
   refine (((hds a).const_mul _).add fun z ↦ ?_).sub (hg.mul (by fun_prop))
@@ -217,7 +221,7 @@ lemma differentiable_lagrangeSum (hg : Differentiable ℂ g) (σ' : ℂ → ℂ)
 
 /-- The values on `Λ`. -/
 lemma lagrangeSum_apply_zero (hN : 1 ≤ N) {σ : ℕ → ℂ} (ha : g a = 0) {l : ℂ} (hl : g l = 0) :
-    lagrangeSum g d d σ a N l = d l * deriv g l := by
+    lagrangeSum g d σ a N l = d l * deriv g l := by
   have hzero : ∀ b : ℂ, g b = 0 → b ≠ l → dslope g b l = 0 := fun b hb hbl ↦ by
     rw [dslope_of_ne _ hbl.symm, slope_def_field, hl, hb, sub_zero, zero_div]
   rw [lagrangeSum, hl, zero_mul, sub_zero]
@@ -249,8 +253,9 @@ private lemma summable_tailSeries (hg : Differentiable ℂ g)
   refine ((summable_term hg hd z).mul_left (g z)⁻¹).congr fun l ↦ ?_
   rw [term_eq hz l.property.1, inv_mul_cancel_left₀ hz]
 
-lemma lagrangeSum_eq {σ' : ℂ → ℂ} {σ : ℕ → ℂ} (ha : g a = 0) {z : ℂ} (hz : g z ≠ 0) :
-    lagrangeSum g d σ' σ a N z = g z * (σ' a / (z - a) + tailSeries g d a N z -
+/-- Off `Λ`, `lagrangeSum` is `g` times the sum of its three terms. -/
+lemma lagrangeSum_eq {σ : ℕ → ℂ} (ha : g a = 0) {z : ℂ} (hz : g z ≠ 0) :
+    lagrangeSum g d σ a N z = g z * (d a / (z - a) + tailSeries g d a N z -
       ∑ j ∈ Finset.range N, σ j * (z - a) ^ j) := by
   rw [lagrangeSum, tailSeries, mul_sub, mul_add, ← tsum_mul_left,
     tsum_congr fun l : ↥(zeroSet g \ {a}) ↦ term_eq hz l.property.1,
@@ -297,6 +302,7 @@ section Multiplier
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
 
+/-- The zero set of a multiplier has finitely many points in every disc. -/
 lemma IsMultiplier.finite_inter_ball (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g)
     (R : ℝ) : (zeroSet g ∩ ball 0 R).Finite := by
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
@@ -313,7 +319,7 @@ lemma exists_norm_lagrangeSum_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : Is
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (N : ℕ) (hN : 1 ≤ N) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (d : ℂ → ℂ) (σ : ℕ → ℂ) (a : ℂ), a ∈ zeroSet g →
       (Summable fun l : ↥(zeroSet g \ {a}) ↦ ‖d l‖ / dist a l ^ (N + 1)) →
-      ∀ z ∈ cell μ (zeroSet g) a, ‖lagrangeSum g d d σ a N z‖ * Real.exp (-φ z) ≤
+      ∀ z ∈ cell μ (zeroSet g) a, ‖lagrangeSum g d σ a N z‖ * Real.exp (-φ z) ≤
         K * (‖d a‖ / massRadius μ a + ∑ j ∈ Finset.range N, massRadius μ a ^ j * ‖σ j‖ +
           massRadius μ a ^ N * ∑' l : ↥(zeroSet g \ {a}), ‖d l‖ / dist a l ^ (N + 1)) := by
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
