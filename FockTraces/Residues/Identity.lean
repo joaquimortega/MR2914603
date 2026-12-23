@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.Calculus.DSlope
 public import AnalysisToolkit.Complex.CauchyTransform
+public import AnalysisToolkit.Complex.Wirtinger.Basic
 
 /-!
 # The residue identity with a cutoff
@@ -35,19 +36,12 @@ namespace FockTraces
 
 variable {χ : ℂ → ℂ}
 
-/-- `∂̄χ` is continuous if `χ` is `C¹`. -/
-private theorem continuous_dbar (hχ : ContDiff ℝ 1 χ) : Continuous (dbar χ) := by
-  have := hχ.continuous_fderiv one_ne_zero
-  unfold dbar
-  fun_prop
-
-/-- `∂̄χ` has compact support if `χ` has. -/
-private theorem hasCompactSupport_dbar (hc : HasCompactSupport χ) : HasCompactSupport (dbar χ) :=
-  hc.of_isClosed_subset (isClosed_tsupport _) (tsupport_dbar_subset χ)
-
-/-- `∂̄χ` vanishes off the topological support of `χ`. -/
-private theorem dbar_eq_zero_of_notMem_tsupport {w : ℂ} (hw : w ∉ tsupport χ) : dbar χ w = 0 :=
-  image_eq_zero_of_notMem_tsupport fun h ↦ hw (tsupport_dbar_subset χ h)
+/-- `∂̄χ` vanishes where `χ` is locally `1`. -/
+private theorem dbar_eq_zero_of_mem_ball {a w : ℂ} {r : ℝ} (h1 : ∀ w ∈ ball a r, χ w = 1)
+    (hw : w ∈ ball a r) : dbar χ w = 0 := by
+  have : χ =ᶠ[𝓝 w] fun _ ↦ (1 : ℂ) := by
+    filter_upwards [isOpen_ball.mem_nhds hw] with y hy using h1 y hy
+  rw [dbar_congr this, dbar_const]
 
 /-- `∫ ∂̄χ H = 0` for `H` holomorphic near the support of `χ`. -/
 private theorem integral_dbar_mul_eq_zero {H : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
@@ -95,51 +89,59 @@ private theorem continuous_mul_of_vanish {β h : ℂ → ℂ} {a : ℂ} {r : ℝ
   · rw [mem_ball, not_lt] at hw
     exact hβ.continuousAt.mul (hh w (by linarith))
 
+private theorem integrable_dbar_mul_inv_sub_mul_inv_pow (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) {a : ℂ} {r : ℝ} (hr : 0 < r) (h0 : ∀ w ∈ ball a r, dbar χ w = 0)
+    (k : ℕ) {ξ : ℂ} (hξ : ξ ∈ ball a (r / 2)) :
+    Integrable fun w ↦ dbar χ w * ((w - ξ)⁻¹ * ((w - a) ^ k)⁻¹) := by
+  refine (continuous_mul_of_vanish hr (continuous_dbar hχ) h0 fun w hw ↦ ?_)
+    |>.integrable_of_hasCompactSupport (hasCompactSupport_dbar hc).mul_right
+  rw [mem_ball] at hξ
+  have h2 : w - ξ ≠ 0 := sub_ne_zero.2 fun h ↦ by rw [h] at hw; linarith
+  have h3 : w - a ≠ 0 := sub_ne_zero.2 fun h ↦ by rw [h, dist_self] at hw; linarith
+  exact ((continuousAt_id.sub continuousAt_const).inv₀ h2).mul
+    (((continuousAt_id.sub continuousAt_const).pow k).inv₀ (pow_ne_zero _ h3))
+
+/-- `ξ ↦ ∫ ∂̄χ (w - ξ)⁻¹ (w - a)^{-k}` is continuous at `a`, if `∂̄χ = 0` near `a`. -/
+private theorem continuousAt_integral_dbar_mul_inv_sub (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) {a : ℂ} {r : ℝ} (hr : 0 < r) (h0 : ∀ w ∈ ball a r, dbar χ w = 0)
+    (k : ℕ) : ContinuousAt (fun ξ ↦ ∫ w, dbar χ w * ((w - ξ)⁻¹ * ((w - a) ^ k)⁻¹)) a := by
+  refine continuousAt_of_dominated (bound := fun w ↦ ‖dbar χ w‖ * ((2 / r) * ((r ^ k)⁻¹)))
+    ?_ ?_ (((continuous_dbar hχ).integrable_of_hasCompactSupport
+      (hasCompactSupport_dbar hc)).norm.mul_const _) (Eventually.of_forall fun w ↦ ?_)
+  · filter_upwards [ball_mem_nhds a (half_pos hr)] with ξ hξ
+    exact (integrable_dbar_mul_inv_sub_mul_inv_pow hχ hc hr h0 k hξ).aestronglyMeasurable
+  · filter_upwards [ball_mem_nhds a (half_pos hr)] with ξ hξ
+    refine Eventually.of_forall fun w ↦ ?_
+    by_cases hw : w ∈ ball a r
+    · rw [h0 w hw]
+      simp
+    rw [mem_ball, not_lt] at hw
+    rw [mem_ball] at hξ
+    have h2 : r / 2 ≤ ‖w - ξ‖ := by
+      have := dist_triangle w ξ a
+      rw [← dist_eq_norm]
+      linarith
+    rw [norm_mul, norm_mul, norm_inv, norm_inv, norm_pow, ← dist_eq_norm w a]
+    gcongr
+    rw [← inv_div]
+    exact inv_anti₀ (half_pos hr) h2
+  · by_cases hw : w ∈ ball a r
+    · simp only [h0 w hw, zero_mul]
+      exact continuousAt_const
+    have h2 : w - a ≠ 0 := sub_ne_zero.2 fun h ↦ hw (h ▸ mem_ball_self hr)
+    exact continuousAt_const.mul (((continuousAt_const.sub continuousAt_id).inv₀ h2).mul
+      continuousAt_const)
+
 /-- `∫ ∂̄χ (w - a)^{-k} = 0` for `k ≥ 2`, if `χ = 1` near `a`. -/
 private theorem integral_dbar_mul_inv_pow (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ)
     {a : ℂ} {r : ℝ} (hr : 0 < r) (h1 : ∀ w ∈ ball a r, χ w = 1) {k : ℕ} (hk : 1 ≤ k) :
     ∫ w, dbar χ w * ((w - a)⁻¹ * ((w - a) ^ k)⁻¹) = 0 := by
-  have h0 : ∀ w ∈ ball a r, dbar χ w = 0 := fun w hw ↦ by
-    have : χ =ᶠ[𝓝 w] fun _ ↦ (1 : ℂ) := by
-      filter_upwards [isOpen_ball.mem_nhds hw] with y hy using h1 y hy
-    rw [dbar_congr this, dbar_const]
+  have h0 : ∀ w ∈ ball a r, dbar χ w = 0 := fun w hw ↦ dbar_eq_zero_of_mem_ball h1 hw
   set J : ℕ → ℂ → ℂ := fun k ξ ↦ ∫ w, dbar χ w * ((w - ξ)⁻¹ * ((w - a) ^ k)⁻¹) with hJ
   have hfar (k : ℕ) (ξ : ℂ) (hξ : ξ ∈ ball a (r / 2)) :
-      Integrable fun w ↦ dbar χ w * ((w - ξ)⁻¹ * ((w - a) ^ k)⁻¹) := by
-    refine (continuous_mul_of_vanish hr (continuous_dbar hχ) h0 fun w hw ↦ ?_)
-      |>.integrable_of_hasCompactSupport (hasCompactSupport_dbar hc).mul_right
-    rw [mem_ball] at hξ
-    have h2 : w - ξ ≠ 0 := sub_ne_zero.2 fun h ↦ by rw [h] at hw; linarith
-    have h3 : w - a ≠ 0 := sub_ne_zero.2 fun h ↦ by rw [h, dist_self] at hw; linarith
-    exact ((continuousAt_id.sub continuousAt_const).inv₀ h2).mul
-      (((continuousAt_id.sub continuousAt_const).pow k).inv₀ (pow_ne_zero _ h3))
-  have hcont (k : ℕ) : ContinuousAt (J k) a := by
-    refine continuousAt_of_dominated (bound := fun w ↦ ‖dbar χ w‖ * ((2 / r) * ((r ^ k)⁻¹)))
-      ?_ ?_ (((continuous_dbar hχ).integrable_of_hasCompactSupport
-        (hasCompactSupport_dbar hc)).norm.mul_const _) (Eventually.of_forall fun w ↦ ?_)
-    · filter_upwards [ball_mem_nhds a (half_pos hr)] with ξ hξ
-      exact (hfar k ξ hξ).aestronglyMeasurable
-    · filter_upwards [ball_mem_nhds a (half_pos hr)] with ξ hξ
-      refine Eventually.of_forall fun w ↦ ?_
-      by_cases hw : w ∈ ball a r
-      · rw [h0 w hw]
-        simp
-      rw [mem_ball, not_lt] at hw
-      rw [mem_ball] at hξ
-      have h2 : r / 2 ≤ ‖w - ξ‖ := by
-        have := dist_triangle w ξ a
-        rw [← dist_eq_norm]
-        linarith
-      rw [norm_mul, norm_mul, norm_inv, norm_inv, norm_pow, ← dist_eq_norm w a]
-      gcongr
-      rw [← inv_div]
-      exact inv_anti₀ (half_pos hr) h2
-    · by_cases hw : w ∈ ball a r
-      · simp only [h0 w hw, zero_mul]
-        exact continuousAt_const
-      have h2 : w - a ≠ 0 := sub_ne_zero.2 fun h ↦ hw (h ▸ mem_ball_self hr)
-      exact continuousAt_const.mul (((continuousAt_const.sub continuousAt_id).inv₀ h2).mul
-        continuousAt_const)
+      Integrable fun w ↦ dbar χ w * ((w - ξ)⁻¹ * ((w - a) ^ k)⁻¹) :=
+    integrable_dbar_mul_inv_sub_mul_inv_pow hχ hc hr h0 k hξ
+  have hcont (k : ℕ) : ContinuousAt (J k) a := continuousAt_integral_dbar_mul_inv_sub hχ hc hr h0 k
   have key (k : ℕ) : ∃ c : ℂ, (∀ ξ ∈ ball a (r / 2), J k ξ = c) ∧ (1 ≤ k → c = 0) := by
     induction k with
     | zero =>
@@ -216,35 +218,63 @@ private theorem eq_sum_add_pow_mul_iterate_dslope (G : ℂ → ℂ) (a w : ℂ) 
     rw [Finset.sum_range_succ, e, pow_succ, mul_assoc, h]
     linear_combination ih
 
-/-- **The residue identity** with a cutoff `χ` instead of a contour: `s` is the set of the poles
-other than `a`, and the last term of the left side is the residue at `a`. -/
-theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hg : Differentiable ℂ g) (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ)
-    {a : ℂ} (hga : g a = 0) (hga' : deriv g a ≠ 0) (h1 : χ =ᶠ[𝓝 a] 1) {s : Finset ℂ}
-    (has : a ∉ s) (hs : ∀ l ∈ s, g l = 0 ∧ deriv g l ≠ 0) {Ω : Set ℂ} (hΩ : IsOpen Ω)
-    (hsupp : tsupport χ ⊆ Ω) (hzeros : ∀ w ∈ Ω, g w = 0 → w = a ∨ w ∈ s) (n : ℕ) :
-    ∑ l ∈ s, χ l * (f l / (deriv g l * (l - a) ^ n)) +
-        iteratedDeriv n (fun w ↦ f w / dslope g a w) a / (n.factorial : ℂ) =
-      -(π : ℂ)⁻¹ * ∫ w, dbar χ w * (f w / (g w * (w - a) ^ n)) := by
+/-- At the pole `a`: `f/(g (w - a)^n)` minus its principal part is the Taylor remainder. -/
+private theorem div_sub_principalPart_eq_iterate_dslope {f g : ℂ → ℂ} {a y : ℂ} (hga : g a = 0)
+    (hy : y ≠ a) (n : ℕ) :
+    f y / (g y * (y - a) ^ n) - ∑ j ∈ Finset.range (n + 1),
+        (swap dslope a)^[j] (fun w ↦ f w / dslope g a w) a * ((y - a) ^ j / (y - a) ^ (n + 1)) =
+      (swap dslope a)^[n + 1] (fun w ↦ f w / dslope g a w) y := by
+  set G : ℂ → ℂ := fun w ↦ f w / dslope g a w with hG
+  have hy0 : y - a ≠ 0 := sub_ne_zero.2 hy
+  have hFy : f y / (g y * (y - a) ^ n) = G y / (y - a) ^ (n + 1) := by
+    have h := sub_smul_dslope g a y
+    rw [hga, sub_zero, smul_eq_mul] at h
+    simp only [hG, ← h, pow_succ]
+    rw [div_div]
+    ring_nf
+  have htay := eq_sum_add_pow_mul_iterate_dslope G a y (n + 1)
+  simp only [← mul_div_assoc, ← Finset.sum_div]
+  rw [hFy, ← sub_div, div_eq_iff (pow_ne_zero _ hy0)]
+  linear_combination htay
+
+/-- At a simple zero `l ≠ a` of `g`: `f/(g (w - a)^n)` minus its principal part is a divided
+difference. -/
+private theorem dslope_div_eq_sub {f g : ℂ → ℂ} {a l y : ℂ} (hgl : g l = 0) (hy : y ≠ l) (n : ℕ) :
+    dslope (fun z ↦ f z / (dslope g l z * (z - a) ^ n)) l y =
+      f y / (g y * (y - a) ^ n) - f l / (deriv g l * (l - a) ^ n) * (y - l)⁻¹ := by
+  have h := sub_smul_dslope g l y
+  rw [hgl, sub_zero, smul_eq_mul] at h
+  set q : ℂ → ℂ := fun z ↦ f z / (dslope g l z * (z - a) ^ n) with hq
+  have hql : q l = f l / (deriv g l * (l - a) ^ n) := by simp only [hq, dslope_same]
+  have : q y / (y - l) = f y / (g y * (y - a) ^ n) := by
+    simp only [hq, ← h]
+    rw [div_div]
+    ring_nf
+  rw [dslope_of_ne _ hy, slope_def_field, sub_div, this, hql,
+    div_eq_mul_inv (f l / (deriv g l * (l - a) ^ n))]
+
+/-- `f/(g (w - a)^n)` minus its principal parts at the zeros of `g` in `Ω` and at `a` is
+holomorphic on `Ω`. -/
+private theorem exists_differentiableOn_eq_add_principalParts {f g : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) {a : ℂ} (hga : g a = 0)
+    (hga' : deriv g a ≠ 0) {s : Finset ℂ} (has : a ∉ s) (hs : ∀ l ∈ s, g l = 0 ∧ deriv g l ≠ 0)
+    {Ω : Set ℂ} (hzeros : ∀ w ∈ Ω, g w = 0 → w = a ∨ w ∈ s) (n : ℕ) :
+    ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧ ∀ w, g w ≠ 0 → w ≠ a → w ∉ s →
+      f w / (g w * (w - a) ^ n) = H w +
+        ∑ l ∈ s, f l / (deriv g l * (l - a) ^ n) * (w - l)⁻¹ +
+        ∑ j ∈ Finset.range (n + 1), (swap dslope a)^[j] (fun w ↦ f w / dslope g a w) a *
+          ((w - a) ^ j / (w - a) ^ (n + 1)) := by
   set G : ℂ → ℂ := fun w ↦ f w / dslope g a w with hG
   set c : ℂ → ℂ := fun l ↦ f l / (deriv g l * (l - a) ^ n) with hcdef
   set T : ℕ → ℂ := fun j ↦ (swap dslope a)^[j] G a with hT
-  have hds (p : ℂ) : AnalyticAt ℂ (dslope g p) p :=
-    ((Complex.differentiableOn_dslope univ_mem).2 hg.differentiableOn).analyticAt univ_mem
-  have hGan : AnalyticAt ℂ G a :=
-    (hf.analyticAt a).fun_div (hds a) (by rwa [dslope_same])
-  have hp := hGan.hasFPowerSeriesAt
-  have hTG : T n = iteratedDeriv n G a / (n.factorial : ℂ) := by
-    have h := (hp.has_fpower_series_iterate_dslope_fslope n).coeff_zero 1
-    rw [← FormalMultilinearSeries.coeff, FormalMultilinearSeries.coeff_iterate_fslope,
-      zero_add, FormalMultilinearSeries.coeff_ofScalars] at h
-    exact h.symm
-  -- the difference of `f / (g (w - a)^n)` and its principal parts
   set F : ℂ → ℂ := fun w ↦ f w / (g w * (w - a) ^ n) with hF
   set P : Finset ℂ → ℂ → ℂ := fun t w ↦ ∑ l ∈ t, c l * (w - l)⁻¹ with hP
   set Q : ℂ → ℂ := fun w ↦ ∑ j ∈ Finset.range (n + 1), T j * ((w - a) ^ j / (w - a) ^ (n + 1))
     with hQ
   set H₀ : ℂ → ℂ := fun w ↦ F w - P s w - Q w with hH₀
+  have hds (p : ℂ) : AnalyticAt ℂ (dslope g p) p :=
+    ((Complex.differentiableOn_dslope univ_mem).2 hg.differentiableOn).analyticAt univ_mem
+  have hp := ((hf.analyticAt a).fun_div (hds a) (by rwa [dslope_same])).hasFPowerSeriesAt
   have hPan (t : Finset ℂ) (w : ℂ) (hw : w ∉ t) : AnalyticAt ℂ (P t) w :=
     t.analyticAt_fun_sum fun l hl ↦ analyticAt_const.mul
       ((analyticAt_id.sub analyticAt_const).inv (sub_ne_zero.2 fun h ↦ hw (by
@@ -262,60 +292,78 @@ theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differe
     intro w hw
     rcases eq_or_ne w a with rfl | hwa
     · -- the pole at `a`
-      refine ⟨fun y ↦ (swap dslope w)^[n + 1] G y - P s y, ?_, ?_⟩
-      · exact (hp.has_fpower_series_iterate_dslope_fslope (n + 1)).analyticAt.fun_sub
-          (hPan s w has)
+      refine ⟨fun y ↦ (swap dslope w)^[n + 1] G y - P s y,
+        (hp.has_fpower_series_iterate_dslope_fslope (n + 1)).analyticAt.fun_sub (hPan s w has), ?_⟩
       filter_upwards [self_mem_nhdsWithin] with y hy
-      have hy0 : y - w ≠ 0 := sub_ne_zero.2 hy
-      have hFy : F y = G y / (y - w) ^ (n + 1) := by
-        have h := sub_smul_dslope g w y
-        rw [hga, sub_zero, smul_eq_mul] at h
-        simp only [hF, hG, ← h, pow_succ]
-        rw [div_div]
-        ring_nf
-      have hQy : Q y = (∑ j ∈ Finset.range (n + 1), T j * (y - w) ^ j) / (y - w) ^ (n + 1) := by
-        simp only [hQ, Finset.sum_div, mul_div_assoc]
-      have htay := eq_sum_add_pow_mul_iterate_dslope G w y (n + 1)
-      have : F y - Q y = (swap dslope w)^[n + 1] G y := by
-        rw [hFy, hQy, ← sub_div, div_eq_iff (pow_ne_zero _ hy0)]
-        simp only [hT]
-        linear_combination htay
+      have : F y - Q y = (swap dslope w)^[n + 1] G y :=
+        div_sub_principalPart_eq_iterate_dslope hga hy n
       simp only [hH₀, ← this]
       ring
     by_cases hws : w ∈ s
     · -- a simple pole
       obtain ⟨hgw, hgw'⟩ := hs w hws
-      set q : ℂ → ℂ := fun y ↦ f y / (dslope g w y * (y - a) ^ n) with hq
-      have hqan : AnalyticAt ℂ q w :=
+      set q : ℂ → ℂ := fun y ↦ f y / (dslope g w y * (y - a) ^ n)
+      obtain ⟨p, hp'⟩ : AnalyticAt ℂ q w :=
         (hf.analyticAt w).fun_div ((hds w).fun_mul ((analyticAt_id.sub analyticAt_const).pow n))
           (mul_ne_zero (by rwa [dslope_same]) (pow_ne_zero _ (sub_ne_zero.2 hwa)))
-      have hqw : q w = c w := by simp only [hq, hcdef, dslope_same]
-      obtain ⟨p, hp'⟩ := hqan
-      refine ⟨fun y ↦ dslope q w y - P (s.erase w) y - Q y, ?_, ?_⟩
-      · exact (hp'.dslope_fslope.analyticAt.fun_sub
-          (hPan _ w (Finset.notMem_erase _ _))).fun_sub (hQan w hwa)
+      refine ⟨fun y ↦ dslope q w y - P (s.erase w) y - Q y,
+        (hp'.dslope_fslope.analyticAt.fun_sub
+          (hPan _ w (Finset.notMem_erase _ _))).fun_sub (hQan w hwa), ?_⟩
       filter_upwards [self_mem_nhdsWithin] with y hy
-      have h := sub_smul_dslope g w y
-      rw [hgw, sub_zero, smul_eq_mul] at h
-      have e1 : dslope q w y = F y - c w * (y - w)⁻¹ := by
-        rw [dslope_of_ne _ hy, slope_def_field, hqw]
-        have : q y / (y - w) = F y := by
-          simp only [hq, hF, ← h]
-          rw [div_div]
-          ring_nf
-        rw [sub_div, this, div_eq_mul_inv (c w)]
+      have e1 : dslope q w y = F y - c w * (y - w)⁻¹ := dslope_div_eq_sub hgw hy n
       have e2 : P s y = c w * (y - w)⁻¹ + P (s.erase w) y :=
         (Finset.add_sum_erase s (fun l ↦ c l * (y - l)⁻¹) hws).symm
       simp only [hH₀, e1, e2]
       ring
     · have hg0 : g w ≠ 0 := fun h ↦ (hzeros w hw h).elim hwa hws
       exact ⟨H₀, hreg w hg0 hwa hws, EventuallyEq.rfl⟩)
-  -- integrate the decomposition
-  obtain ⟨r, hr, hr1⟩ := Metric.eventually_nhds_iff_ball.1 h1
-  have h0 : ∀ w ∈ ball a r, dbar χ w = 0 := fun w hw ↦ by
-    have : χ =ᶠ[𝓝 w] fun _ ↦ (1 : ℂ) := by
-      filter_upwards [isOpen_ball.mem_nhds hw] with y hy using hr1 y hy
-    rw [dbar_congr this, dbar_const]
+  refine ⟨H, hH, fun w hg0 hwa hws ↦ ?_⟩
+  change F w = H w + P s w + Q w
+  rw [hHeq w (hreg w hg0 hwa hws)]
+  simp only [hH₀]
+  ring
+
+/-- `∫ ∂̄χ (w - a)^j/(w - a)^{n+1} = 0` for `j < n`, if `χ = 1` near `a`. -/
+private theorem integral_dbar_mul_pow_div_pow_of_lt (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) {a : ℂ} {r : ℝ} (hr : 0 < r) (h1 : ∀ w ∈ ball a r, χ w = 1)
+    {j n : ℕ} (hj : j < n) : ∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1)) = 0 := by
+  have e : (∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1))) =
+      ∫ w, dbar χ w * ((w - a)⁻¹ * ((w - a) ^ (n - j))⁻¹) := by
+    refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
+    rcases eq_or_ne w a with rfl | hwa
+    · simp [dbar_eq_zero_of_mem_ball h1 (mem_ball_self hr)]
+    have : w - a ≠ 0 := sub_ne_zero.2 hwa
+    have e' : n + 1 = j + ((n - j) + 1) := by omega
+    simp only
+    rw [e', pow_add, pow_succ']
+    field_simp
+  rw [e, integral_dbar_mul_inv_pow hχ hc hr h1 (by omega)]
+
+/-- `∫ ∂̄χ (w - a)^n/(w - a)^{n+1} = -π`, if `χ = 1` near `a`. -/
+private theorem integral_dbar_mul_pow_div_pow_succ (hχ : ContDiff ℝ 1 χ)
+    (hc : HasCompactSupport χ) {a : ℂ} {r : ℝ} (hr : 0 < r) (h1 : ∀ w ∈ ball a r, χ w = 1)
+    (n : ℕ) : ∫ w, dbar χ w * ((w - a) ^ n / (w - a) ^ (n + 1)) = -π := by
+  have e : (∫ w, dbar χ w * ((w - a) ^ n / (w - a) ^ (n + 1))) =
+      ∫ w, dbar χ w * (w - a)⁻¹ := by
+    refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
+    rcases eq_or_ne w a with rfl | hwa
+    · simp [dbar_eq_zero_of_mem_ball h1 (mem_ball_self hr)]
+    have : w - a ≠ 0 := sub_ne_zero.2 hwa
+    simp only
+    rw [pow_succ]
+    field_simp
+  rw [e, integral_dbar_mul_inv hχ hc a, h1 a (mem_ball_self hr), mul_one]
+
+/-- `∫ ∂̄χ F` computed from a decomposition of `F` into a holomorphic function `H` and principal
+parts at the points of `s` and at `a`. -/
+private theorem integral_dbar_mul_eq_sum {F H : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    (hH : DifferentiableOn ℂ H Ω) (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ)
+    (hsupp : tsupport χ ⊆ Ω) {a : ℂ} {r : ℝ} (hr : 0 < r) (h1 : ∀ w ∈ ball a r, χ w = 1)
+    (s : Finset ℂ) (cs : ℂ → ℂ) (T : ℕ → ℂ) (n : ℕ)
+    (hF : ∀ᵐ w, w ∈ tsupport χ → F w = H w + ∑ l ∈ s, cs l * (w - l)⁻¹ +
+      ∑ j ∈ Finset.range (n + 1), T j * ((w - a) ^ j / (w - a) ^ (n + 1))) :
+    ∫ w, dbar χ w * F w = -π * (∑ l ∈ s, χ l * cs l + T n) := by
+  have h0 : ∀ w ∈ ball a r, dbar χ w = 0 := fun w hw ↦ dbar_eq_zero_of_mem_ball h1 hw
   have i1 : Integrable fun w ↦ dbar χ w * H w := by
     have hcont : Continuous fun w ↦ dbar χ w * H w := by
       refine continuous_iff_continuousAt.2 fun w ↦ ?_
@@ -326,7 +374,7 @@ theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differe
         filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hw] with y hy
         rw [dbar_eq_zero_of_notMem_tsupport hy, zero_mul]
     exact hcont.integrable_of_hasCompactSupport (hasCompactSupport_dbar hc).mul_right
-  have i2 (l : ℂ) : Integrable fun w ↦ c l * (dbar χ w * (w - l)⁻¹) :=
+  have i2 (l : ℂ) : Integrable fun w ↦ cs l * (dbar χ w * (w - l)⁻¹) :=
     (integrable_dbar_mul_inv hχ hc l).const_mul _
   have i3 (j : ℕ) : Integrable fun w ↦ T j * (dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1))) := by
     refine Integrable.const_mul ?_ _
@@ -336,7 +384,7 @@ theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differe
     exact ((continuousAt_id.sub continuousAt_const).pow j).div
       ((continuousAt_id.sub continuousAt_const).pow _) (pow_ne_zero _ h3)
   have hsplit : ∫ w, dbar χ w * F w = (∫ w, dbar χ w * H w) +
-      ∑ l ∈ s, c l * (∫ w, dbar χ w * (w - l)⁻¹) +
+      ∑ l ∈ s, cs l * (∫ w, dbar χ w * (w - l)⁻¹) +
       ∑ j ∈ Finset.range (n + 1),
         T j * ∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1)) := by
     have i2' := integrable_finsetSum s fun l _ ↦ i2 l
@@ -345,60 +393,64 @@ theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differe
     rw [← integral_finsetSum s fun l _ ↦ i2 l, ← integral_finsetSum _ fun j _ ↦ i3 j,
       ← integral_add i1 i2', ← integral_add (i1.fun_add i2') i3']
     refine integral_congr_ae ?_
-    filter_upwards [(s.finite_toSet.insert a).countable.ae_notMem volume] with w hw
-    rw [mem_insert_iff, not_or, Finset.mem_coe] at hw
-    obtain ⟨hwa, hws⟩ := hw
+    filter_upwards [hF] with w hw
     by_cases hwt : w ∈ tsupport χ
     swap
     · simp [dbar_eq_zero_of_notMem_tsupport hwt]
-    have hg0 : g w ≠ 0 := fun h ↦ (hzeros w (hsupp hwt) h).elim hwa hws
-    have hFw : F w = H w + P s w + Q w := by
-      rw [hHeq w (hreg w hg0 hwa hws)]
-      simp only [hH₀]
-      ring
-    rw [hFw]
-    simp only [hP, hQ, mul_add, Finset.mul_sum]
+    rw [hw hwt]
+    simp only [mul_add, Finset.mul_sum]
     congr 1
     · congr 1
       exact Finset.sum_congr rfl fun l _ ↦ by ring
     · exact Finset.sum_congr rfl fun j _ ↦ by ring
   have hzero : ∀ j ∈ Finset.range n,
-      T j * ∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1)) = 0 := by
-    intro j hj
-    rw [Finset.mem_range] at hj
-    have h := integral_dbar_mul_inv_pow hχ hc hr hr1 (k := n - j) (by omega)
-    have e : (∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1))) =
-        ∫ w, dbar χ w * ((w - a)⁻¹ * ((w - a) ^ (n - j))⁻¹) := by
-      refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
-      rcases eq_or_ne w a with rfl | hwa
-      · simp [h0 w (mem_ball_self hr)]
-      have : w - a ≠ 0 := sub_ne_zero.2 hwa
-      have e' : n + 1 = j + ((n - j) + 1) := by omega
-      simp only
-      rw [e', pow_add, pow_succ']
-      field_simp
-    rw [e, h, mul_zero]
-  have hlast : (∫ w, dbar χ w * ((w - a) ^ n / (w - a) ^ (n + 1))) = -π := by
-    have e : (∫ w, dbar χ w * ((w - a) ^ n / (w - a) ^ (n + 1))) =
-        ∫ w, dbar χ w * (w - a)⁻¹ := by
-      refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
-      rcases eq_or_ne w a with rfl | hwa
-      · simp [h0 w (mem_ball_self hr)]
-      have : w - a ≠ 0 := sub_ne_zero.2 hwa
-      simp only
-      rw [pow_succ]
-      field_simp
-    rw [e, integral_dbar_mul_inv hχ hc a, h1.self_of_nhds, Pi.one_apply, mul_one]
-  rw [hsplit, integral_dbar_mul_eq_zero hΩ hH hχ hc hsupp, zero_add,
-    Finset.sum_range_succ, Finset.sum_eq_zero hzero, zero_add, hlast, ← hTG]
-  simp only [integral_dbar_mul_inv hχ hc]
-  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  have e : ∑ l ∈ s, c l * -(π * χ l) = -π * ∑ l ∈ s, χ l * c l := by
+      T j * ∫ w, dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1)) = 0 := fun j hj ↦ by
+    rw [integral_dbar_mul_pow_div_pow_of_lt hχ hc hr h1 (Finset.mem_range.1 hj), mul_zero]
+  have e : ∑ l ∈ s, cs l * -(π * χ l) = -π * ∑ l ∈ s, χ l * cs l := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ ↦ by ring
+  rw [hsplit, integral_dbar_mul_eq_zero hΩ hH hχ hc hsupp, zero_add,
+    Finset.sum_range_succ, Finset.sum_eq_zero hzero, zero_add,
+    integral_dbar_mul_pow_div_pow_succ hχ hc hr h1]
+  simp only [integral_dbar_mul_inv hχ hc]
   rw [e]
+  ring
+
+/-- **The residue identity** with a cutoff `χ` instead of a contour: `s` is the set of the poles
+other than `a`, and the last term of the left side is the residue at `a`. -/
+theorem sum_add_iteratedDeriv_eq_integral_dbar {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
+    (hg : Differentiable ℂ g) (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ)
+    {a : ℂ} (hga : g a = 0) (hga' : deriv g a ≠ 0) (h1 : χ =ᶠ[𝓝 a] 1) {s : Finset ℂ}
+    (has : a ∉ s) (hs : ∀ l ∈ s, g l = 0 ∧ deriv g l ≠ 0) {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    (hsupp : tsupport χ ⊆ Ω) (hzeros : ∀ w ∈ Ω, g w = 0 → w = a ∨ w ∈ s) (n : ℕ) :
+    ∑ l ∈ s, χ l * (f l / (deriv g l * (l - a) ^ n)) +
+        iteratedDeriv n (fun w ↦ f w / dslope g a w) a / (n.factorial : ℂ) =
+      -(π : ℂ)⁻¹ * ∫ w, dbar χ w * (f w / (g w * (w - a) ^ n)) := by
+  set G : ℂ → ℂ := fun w ↦ f w / dslope g a w
+  set c : ℂ → ℂ := fun l ↦ f l / (deriv g l * (l - a) ^ n) with hcdef
+  set T : ℕ → ℂ := fun j ↦ (swap dslope a)^[j] G a
+  -- the Taylor coefficient of order `n` is the residue
+  have hGan : AnalyticAt ℂ G a :=
+    (hf.analyticAt a).fun_div
+      (((Complex.differentiableOn_dslope univ_mem).2 hg.differentiableOn).analyticAt univ_mem)
+      (by rwa [dslope_same])
+  have hTG : T n = iteratedDeriv n G a / (n.factorial : ℂ) := by
+    have h := (hGan.hasFPowerSeriesAt.has_fpower_series_iterate_dslope_fslope n).coeff_zero 1
+    rw [← FormalMultilinearSeries.coeff, FormalMultilinearSeries.coeff_iterate_fslope,
+      zero_add, FormalMultilinearSeries.coeff_ofScalars] at h
+    exact h.symm
+  obtain ⟨H, hH, hHeq⟩ := exists_differentiableOn_eq_add_principalParts hf hg hga hga' has hs
+    hzeros n
+  obtain ⟨r, hr, hr1⟩ := Metric.eventually_nhds_iff_ball.1 h1
+  have hF : ∀ᵐ w, w ∈ tsupport χ → f w / (g w * (w - a) ^ n) = H w +
+      ∑ l ∈ s, c l * (w - l)⁻¹ +
+      ∑ j ∈ Finset.range (n + 1), T j * ((w - a) ^ j / (w - a) ^ (n + 1)) := by
+    filter_upwards [(s.finite_toSet.insert a).countable.ae_notMem volume] with w hw hwt
+    rw [mem_insert_iff, not_or, Finset.mem_coe] at hw
+    exact hHeq w (fun h ↦ (hzeros w (hsupp hwt) h).elim hw.1 hw.2) hw.1 hw.2
+  rw [integral_dbar_mul_eq_sum hΩ hH hχ hc hsupp hr hr1 s c T n hF, ← hTG]
+  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
   simp only [hcdef]
   field_simp
-  ring
 
 end FockTraces
