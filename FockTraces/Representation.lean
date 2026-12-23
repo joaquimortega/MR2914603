@@ -365,14 +365,13 @@ theorem remark3 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
   have hf1 : MemFock φ μ (ENNReal.ofReal 1) f := by rwa [ENNReal.ofReal_one]
   have hd := (seqNorm_lt_top_iff hφ hg le_rfl f).1
     (seqNorm_lt_top_of_memFock hφ (by simp) hg.separated hf1)
-  have hd' : Summable fun l : zeroSet g ↦ ‖f l / deriv g l‖ / massRadius μ l := by
-    refine (ENNReal.summable_toReal hd.ne).congr fun l ↦ ?_
-    have := hμ.massRadius_pos l
-    rw [ENNReal.toReal_ofReal (by positivity), Real.rpow_one]
+  simp only [Real.rpow_one] at hd
+  rw [tsum_ofReal_lt_top_iff fun l : zeroSet g ↦
+    div_nonneg (norm_nonneg _) (massRadius_nonneg μ l)] at hd
   have hr := infDist_zeros_pos hg hz
   have hsum : Summable fun l : zeroSet g ↦ ‖f l / (deriv g l * (z - l))‖ := by
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun l ↦ ?_)
-      (hd'.mul_left (massRadius μ z / infDist z (zeroSet g) + 1))
+      (hd.mul_left (massRadius μ z / infDist z (zeroSet g) + 1))
     have hρ := hμ.massRadius_pos l
     have hρz := hμ.massRadius_pos z
     have hrl : infDist z (zeroSet g) ≤ dist z l := infDist_le_dist_of_mem l.property

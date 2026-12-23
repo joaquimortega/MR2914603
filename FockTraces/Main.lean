@@ -60,12 +60,6 @@ private theorem RegularizedBounded.congr {g c c' : ℂ → ℂ} {Λ : Set ℂ}
 
 /-! ### The general forms of the equivalences -/
 
-/-- A series of nonnegative numbers is finite in `ℝ≥0∞` if and only if it converges. -/
-theorem tsum_ofReal_lt_top_iff {ι : Type*} {f : ι → ℝ} (hf : ∀ i, 0 ≤ f i) :
-    ∑' i, ENNReal.ofReal (f i) < ∞ ↔ Summable f := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.tsum_ofReal_lt_top⟩
-  exact (ENNReal.summable_toReal h.ne).congr fun i ↦ ENNReal.toReal_ofReal (hf i)
-
 /-- Necessity and sufficiency together, for every `N ≥ 1` for which Lemma 8 holds. -/
 private theorem exists_memFock_iff {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) {N : ℕ} (hN1 : 1 ≤ N)

@@ -13,7 +13,7 @@ public import FockTraces.Lattice
 Elementary properties of `HasPVSum Λ a s` for a set `Λ` with finitely many points in every disc.
 The zeros of a multiplier are such a set (`IsMultiplier.finite_inter_ball_of_subset`) and are
 simple.  Also here: the identity (13) of the paper (`one_div_sub_add_sum_pow_div`) and the
-finiteness of a supremum of `ENNReal.ofReal`, used for the norms with `p = ∞`.
+finiteness of sums and suprema of `ENNReal.ofReal`, used for the norms.
 -/
 
 open MeasureTheory Metric Set Filter Topology MMO WeightedFock
@@ -51,6 +51,12 @@ theorem one_div_sub_add_sum_pow_div {w u : ℂ} (hu : u ≠ 0) (hwu : w - u ≠ 
     rw [Finset.sum_range_succ, ← add_assoc, ih]
     field_simp
     ring
+
+/-- A series of nonnegative numbers is finite in `ℝ≥0∞` if and only if it converges. -/
+theorem tsum_ofReal_lt_top_iff {ι : Type*} {f : ι → ℝ} (hf : ∀ i, 0 ≤ f i) :
+    ∑' i, ENNReal.ofReal (f i) < ∞ ↔ Summable f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.tsum_ofReal_lt_top⟩
+  exact (ENNReal.summable_toReal h.ne).congr fun i ↦ ENNReal.toReal_ofReal (hf i)
 
 /-- The supremum of the numbers `ENNReal.ofReal (f i)` is finite if and only if `f` is bounded
 above. -/
