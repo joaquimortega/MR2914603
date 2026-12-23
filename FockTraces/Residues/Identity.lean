@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.Calculus.DSlope
 public import AnalysisToolkit.Complex.CauchyTransform
 public import AnalysisToolkit.Complex.Wirtinger.Basic
+public import AnalysisToolkit.Complex.Wirtinger.IntegrationByParts
 
 /-!
 # The residue identity with a cutoff
@@ -47,20 +48,12 @@ private theorem dbar_eq_zero_of_mem_ball {a w : ℂ} {r : ℝ} (h1 : ∀ w ∈ b
 private theorem integral_dbar_mul_eq_zero {H : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
     (hH : DifferentiableOn ℂ H Ω) (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ)
     (hs : tsupport χ ⊆ Ω) : ∫ w, dbar χ w * H w = 0 := by
-  obtain ⟨z, hz⟩ : ∃ z, z ∉ tsupport χ :=
-    (ne_univ_iff_exists_notMem _).1 fun h ↦ noncompact_univ ℂ (h ▸ hc.isCompact)
-  have h := cauchyTransform_mul_dbar (H := fun w ↦ (z - w) * H w) hΩ
-    ((differentiableOn_id.const_sub z).mul hH) hχ hc hs z
-  rw [cauchyTransform_apply, image_eq_zero_of_notMem_tsupport hz, mul_zero,
-    smul_eq_zero] at h
-  have h' := h.resolve_left (by simp [Real.pi_ne_zero])
-  rw [← h']
-  refine integral_congr_ae (Eventually.of_forall fun w ↦ ?_)
-  rcases eq_or_ne w z with rfl | hw
-  · simp [dbar_eq_zero_of_notMem_tsupport hz]
-  · have : z - w ≠ 0 := sub_ne_zero.2 hw.symm
-    simp only [smul_eq_mul]
-    field_simp
+  have h := integral_mul_dbar hΩ ((hH.contDiffOn hΩ).restrict_scalars ℝ) hχ hc hs
+  have h0 : ∀ w, dbar H w * χ w = 0 := fun w ↦ by
+    by_cases hw : w ∈ Ω
+    · rw [dbar_eq_zero_of_differentiableAt (hH.differentiableAt (hΩ.mem_nhds hw)), zero_mul]
+    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hw (hs h), mul_zero]
+  simpa only [h0, integral_zero, neg_zero, mul_comm (H _)] using h
 
 /-- Pompeiu's formula, in the form `∫ ∂̄χ/(w - l) = -π χ l`. -/
 private theorem integral_dbar_mul_inv (hχ : ContDiff ℝ 1 χ) (hc : HasCompactSupport χ) (l : ℂ) :
@@ -365,15 +358,9 @@ private theorem integral_dbar_mul_eq_sum {F H : ℂ → ℂ} {Ω : Set ℂ} (hΩ
     ∫ w, dbar χ w * F w = -π * (∑ l ∈ s, χ l * cs l + T n) := by
   have h0 : ∀ w ∈ ball a r, dbar χ w = 0 := fun w hw ↦ dbar_eq_zero_of_mem_ball h1 hw
   have i1 : Integrable fun w ↦ dbar χ w * H w := by
-    have hcont : Continuous fun w ↦ dbar χ w * H w := by
-      refine continuous_iff_continuousAt.2 fun w ↦ ?_
-      by_cases hw : w ∈ tsupport χ
-      · exact (continuous_dbar hχ).continuousAt.mul
-          (hH.continuousOn.continuousAt (hΩ.mem_nhds (hsupp hw)))
-      · refine (continuousAt_const (y := (0 : ℂ))).congr ?_
-        filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hw] with y hy
-        rw [dbar_eq_zero_of_notMem_tsupport hy, zero_mul]
-    exact hcont.integrable_of_hasCompactSupport (hasCompactSupport_dbar hc).mul_right
+    simpa only [mul_comm] using integrable_mul_of_locallyIntegrableOn
+      (hH.continuousOn.locallyIntegrableOn hΩ.measurableSet) (continuous_dbar hχ)
+      (hasCompactSupport_dbar hc) ((tsupport_dbar_subset χ).trans hsupp)
   have i2 (l : ℂ) : Integrable fun w ↦ cs l * (dbar χ w * (w - l)⁻¹) :=
     (integrable_dbar_mul_inv hχ hc l).const_mul _
   have i3 (j : ℕ) : Integrable fun w ↦ T j * (dbar χ w * ((w - a) ^ j / (w - a) ^ (n + 1))) := by
