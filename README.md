@@ -30,7 +30,7 @@ The definitions are in [`FockTraces/Defs.lean`](FockTraces/Defs.lean).
 **No hypotheses from the literature.** Everything that the proofs of the paper use is proved, in particular the existence of multipliers (Theorem 17 of Marco–Massaneda–Ortega-Cerdà 2003, ported from the formalization
 [MR2006561](https://github.com/joaquimortega/MR2006561)) and the weighted bound for Calderón–Zygmund operators, quoted from Stein's book, for functions of `L²(ℂ)` with compact support.
 
-**Not formalized**: Theorem 1 (Seip, Seip–Wallstén), Theorem 5 and the density `D⁺(Λ) = 1/2π` of critical lattices, quoted in the paper and not used in its proofs (the last two are proved in MR2006561); the paragraph on Gabor frames; the extension of (15) to an operator on the whole of `L^p(ω)`.
+**Not formalized**: Theorem 1 (Seip, Seip–Wallstén), Theorem 5 and the density `D⁺(Λ) = 1/2π` of critical lattices, quoted in the paper and not used in its proofs (Theorem 5 is proved in MR2006561, and so is the density for the multipliers constructed there, whose zeros satisfy a counting bound); the paragraph on Gabor frames; the extension of (15) to an operator on the whole of `L^p(ω)`.
 
 ## What the formalization found
 
