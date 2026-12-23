@@ -18,6 +18,12 @@ the restrictions to `Λ` of the functions of `F^p_φ`, `1 ≤ p ≤ ∞`.
 
 The hypothesis `0 ∈ Λ`, which the paper assumes throughout, is only needed in Theorem 13.  The
 number `t` is any exponent for which the inequality of Lemma 3 holds.
+
+## Implementation notes
+
+* The theorems are special cases of two equivalences: (a) and the conditions for `1 ≤ n ≤ N`,
+  whenever Lemma 8 holds for `N` (necessity and sufficiency); and (a) and (b), if moreover `N = 2`
+  and `ρ^{p-2}` is an `A_p` weight, since then (c) follows from (a) by Theorem 15.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
