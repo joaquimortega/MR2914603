@@ -234,7 +234,8 @@ private lemma exists_bound_laurentCoeff {φ : ℂ → ℝ} {μ : Measure ℂ} (h
   refine add_le_add (add_le_add (Finset.sum_le_sum fun k _ ↦ hMq k b hb) ?_) h.2
   exact (div_le_iff₀ (hμ.massRadius_pos b)).2 (hM b hb)
 
-/-- Necessity for `1 ≤ p < ∞`, for every `N` for which Lemma 8 holds. -/
+/-- Necessity for `1 ≤ p < ∞`: for `f ∈ F^p_φ` and `1 ≤ n ≤ N`, with `N` as in Lemma 8, the
+`n`-th transform of `f` on `Λ` exists and satisfies the `ℓ^p` condition `TransformSummable`. -/
 theorem transformSummable_of_hasTailBound {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) {N : ℕ}
     (hN : HasTailBound μ (zeroSet g) p N) {f : ℂ → ℂ} (hf : MemFock φ μ (ENNReal.ofReal p) f)
@@ -273,7 +274,8 @@ theorem transformSummable_of_hasTailBound {φ : ℂ → ℝ} {μ : Measure ℂ} 
   have h := H f hftop b b.property (hsum b b.property)
   rwa [Nat.sub_add_cancel hn] at h
 
-/-- Necessity of (iii) of Theorem 13, for every `n ≥ 2`. -/
+/-- Necessity of (iii) of Theorem 13: for `f ∈ F^∞_φ` and every `n ≥ 2`, the `n`-th transform of
+`f` on `Λ` exists and is bounded in the sense of `TransformBounded`. -/
 theorem transformBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {f : ℂ → ℂ} (hf : MemFock φ μ ∞ f) {n : ℕ}
     (hn : 2 ≤ n) : TransformBounded μ g (zeroSet g) f n := by
@@ -302,7 +304,8 @@ private lemma hasPVSum_insert_centre {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
   simp only [ite_true, add_zero, div_div] at h' ⊢
   rwa [add_sub_cancel] at h'
 
-/-- Necessity of (ii) of Theorem 13. -/
+/-- Necessity of (ii) of Theorem 13: if `g(0) = 0` and `f ∈ F^∞_φ`, the regularized series of `f`
+has principal values and satisfies the bound `RegularizedBounded`. -/
 theorem regularizedBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {f : ℂ → ℂ} (hf : MemFock φ μ ∞ f) :
     RegularizedBounded g (zeroSet g) f := by

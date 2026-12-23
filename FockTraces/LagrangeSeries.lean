@@ -5,20 +5,19 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FockTraces.Estimates
 public import FockTraces.Potentials
 public import FockTraces.Representation.PrincipalValue
 public import FockTraces.Representation.Series
+public import TauCeti.Analysis.MeanInequalities
 
 /-!
 # The regularized Lagrange interpolation series (Section 6)
 
-Common tools of the necessity and of the sufficiency: the identity (13) of the paper and, for
-every centre `a ∈ Λ`, the entire function
+Common tools of the necessity and of the sufficiency.  For every centre `a ∈ Λ`, the entire function
 `f_a(z) = d_a g(z)/(z - a) + g(z) ∑_{λ ≠ a} d_λ (z - a)^N/((λ - a)^N (z - λ))
   - g(z) ∑_{j < N} σ_j (z - a)^j`,
-with its values on `Λ`, its relation with the principal value `p.v. ∑_λ d_λ/(z - λ)`, and its
-bound on the cell of `a`.
+we give its values on `Λ`, its relation with the principal value `p.v. ∑_λ d_λ/(z - λ)` (by the
+identity (13) of the paper, `one_div_sub_add_sum_pow_div`), and its bound on the cell of `a`.
 
 It also has the facts on `ℓ^p` families, on the sum of Lemma 8 and on principal values that both
 directions use.
@@ -46,11 +45,11 @@ variable {ι κ : Type*} {p : ℝ}
 
 private lemma tsum_rpow_add_ne_top {X Y : ι → ℝ≥0∞} (hp : 1 ≤ p) (hX : ∑' i, X i ^ p ≠ ∞)
     (hY : ∑' i, Y i ^ p ≠ ∞) : ∑' i, (X i + Y i) ^ p ≠ ∞ := by
-  refine ne_top_of_le_ne_top (b := ∑' i, 2 ^ (p - 1) * (X i ^ p + Y i ^ p)) ?_
-    (_root_.tsum_le_tsum fun i ↦ ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp)
-  rw [ENNReal.tsum_mul_left, _root_.tsum_add]
-  exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp))
-    (ENNReal.add_ne_top.2 ⟨hX, hY⟩)
+  have hp0 : 0 < 1 / p := one_div_pos.2 (zero_lt_one.trans_le hp)
+  refine ((ENNReal.rpow_lt_top_iff_of_pos hp0).1 ((ENNReal.Lp_add_le_tsum X Y hp).trans_lt
+    (ENNReal.add_lt_top.2 ⟨?_, ?_⟩))).ne
+  exacts [(ENNReal.rpow_lt_top_iff_of_pos hp0).2 hX.lt_top,
+    (ENNReal.rpow_lt_top_iff_of_pos hp0).2 hY.lt_top]
 
 private lemma tsum_rpow_finset_sum_ne_top (hp : 1 ≤ p) (J : Finset κ) {W : κ → ι → ℝ≥0∞}
     (h : ∀ j ∈ J, ∑' i, W j i ^ p ≠ ∞) : ∑' i, (∑ j ∈ J, W j i) ^ p ≠ ∞ := by
@@ -106,7 +105,7 @@ lemma HasTailBound.summable {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingM
       apply h1
       rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 (pow_pos (hμ.massRadius_pos b) _)).ne',
         ENNReal.top_rpow_of_pos hp0]
-    exact (ENNReal.summable_toReal h2).congr fun l ↦ ENNReal.toReal_ofReal (hnn b l)
+    exact (tsum_ofReal_lt_top_iff (hnn b)).1 h2.lt_top
   refine ⟨hsum, ne_of_eq_of_ne (tsum_congr fun b ↦ ?_) htop⟩
   rw [ENNReal.ofReal_mul (pow_nonneg (hμ.massRadius_pos _).le _),
     ENNReal.ofReal_tsum_of_nonneg (hnn b) (hsum b b.property)]
@@ -225,7 +224,7 @@ lemma differentiable_lagrangeSum (hg : Differentiable ℂ g) (σ : ℕ → ℂ)
   refine hU.differentiableAt (isOpen_ball.mem_nhds ?_)
   simp
 
-/-- The values on `Λ`. -/
+/-- `f_a(λ) = d_λ g'(λ)` at every zero `λ` of `g`, for every centre `a ∈ Λ`. -/
 lemma lagrangeSum_of_zero (hN : 1 ≤ N) {σ : ℕ → ℂ} (ha : g a = 0) {l : ℂ} (hl : g l = 0) :
     lagrangeSum g d σ a N l = d l * deriv g l := by
   have hzero : ∀ b : ℂ, g b = 0 → b ≠ l → dslope g b l = 0 := fun b hb hbl ↦ by

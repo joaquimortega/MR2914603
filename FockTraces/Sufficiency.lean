@@ -93,7 +93,8 @@ private lemma exists_hasPVSum_lagrangeSum {g d : ℂ → ℂ} (hg : Differentiab
   rw [lagrangeSum_eq ha hz, add_sub_assoc]
   simp_rw [mul_comm (σ _)]
 
-/-- Sufficiency for `1 ≤ p < ∞`, for every `N ≥ 1` for which Lemma 8 holds. -/
+/-- Sufficiency for `1 ≤ p < ∞`: if `c ∈ ℓ^p` satisfies `TransformSummable` for `1 ≤ n ≤ N`, with
+`N ≥ 1` as in Lemma 8, then some `f ∈ F^p_φ` equals `c` on `Λ`. -/
 theorem exists_memFock_of_transformSummable {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) {N : ℕ}
     (hN1 : 1 ≤ N) (hN : HasTailBound μ (zeroSet g) p N) {c : ℂ → ℂ}
@@ -221,7 +222,9 @@ private lemma exists_bound_sigmaTop {μ : Measure ℂ} {g d S₀ : ℂ → ℂ} 
     have := le_abs_self (B (j + 1))
     linarith
 
-/-- Sufficiency in Theorem 13 (its proof is omitted in the paper). -/
+/-- Sufficiency in Theorem 13 (its proof is omitted in the paper): if `c ∈ ℓ^∞`, the regularized
+series is bounded and `TransformBounded` holds for `2 ≤ n ≤ N`, `N > 1/t`, then some `f ∈ F^∞_φ`
+equals `c` on `Λ`. -/
 theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure ℂ}
     (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {t : ℝ}
     (ht : IsLemma3Exponent μ t) {N : ℕ} (hN : 1 / t < N) {c : ℂ → ℂ}
@@ -285,13 +288,11 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
   obtain ⟨K, hK, hbound⟩ := exists_norm_lagrangeSum_le hφ hg N hN1
   refine ⟨F 0, ⟨differentiable_lagrangeSum hg.differentiable _ (hsum 0 h0Λ), ?_⟩, hFΛ 0 h0Λ⟩
   rw [fockNorm_top]
-  refine lt_of_le_of_lt (iSup_le fun z ↦ ?_)
-    (ENNReal.ofReal_lt_top (r := K * (M + N * B₁ + C₈ * M)))
+  refine (iSup_ofReal_lt_top_iff _).2 ⟨K * (M + N * B₁ + C₈ * M), fun z ↦ ?_⟩
   have hz : z ∈ ⋃ b ∈ zeroSet g, cell μ (zeroSet g) b := by
     rw [(hg.exists_cell_bounds hφ).1]
     trivial
   obtain ⟨b, hb, hzb⟩ := mem_iUnion₂.1 hz
-  refine ENNReal.ofReal_le_ofReal ?_
   rw [hFeq b hb z]
   refine (hbound d (σ b) b hb (hsum b hb) z hzb).trans (mul_le_mul_of_nonneg_left ?_ hK)
   have h1 : ‖d b‖ / massRadius μ b ≤ M := (div_le_iff₀ (hμ.massRadius_pos b)).2 (hM b hb)
