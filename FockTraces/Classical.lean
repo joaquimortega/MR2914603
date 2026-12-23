@@ -111,15 +111,6 @@ private theorem memBargmann_iff {p : ℝ} (hp : 1 ≤ p) (f : ℂ → ℂ) :
   refine ⟨fun h ↦ ENNReal.mul_lt_top ENNReal.ofReal_lt_top h, fun h ↦ ?_⟩
   exact ENNReal.lt_top_of_mul_ne_top_right h.ne hk
 
-private theorem iSup_ofReal_lt_top_iff {ι : Type*} (f : ι → ℝ) :
-    ⨆ i, ENNReal.ofReal (f i) < ∞ ↔ ∃ M : ℝ, ∀ i, f i ≤ M := by
-  constructor
-  · intro h
-    refine ⟨(⨆ i, ENNReal.ofReal (f i)).toReal, fun i ↦ ?_⟩
-    exact (ENNReal.ofReal_le_iff_le_toReal h.ne).1 (le_iSup (fun i ↦ ENNReal.ofReal (f i)) i)
-  · rintro ⟨M, hM⟩
-    exact (iSup_le fun i ↦ ENNReal.ofReal_le_ofReal (hM i)).trans_lt ENNReal.ofReal_lt_top
-
 private theorem memBargmannTop_iff (f : ℂ → ℂ) :
     MemBargmannTop f ↔ MemFock (fun z ↦ ‖z‖ ^ 2) ((4 : ℝ≥0∞) • volume) ∞ f := by
   refine and_congr_right fun _ ↦ ?_
