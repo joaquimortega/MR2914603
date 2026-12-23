@@ -2,7 +2,8 @@
 
 Source: `MR2006561/MarcoMassanedaOrtega/`, commit `9090708` (Lean v4.36, no modules). The new files
 are modules with `@[expose] public noncomputable section`. Statements and names are unchanged.
-In all of them, numeric projections `x.2` of subtypes became `x.property` (linter).
+In `Separated.lean` and `Fock.lean` numeric projections `x.2` of subtypes became `x.property`
+(linter). Docstrings were rewritten or cleaned of references to the source blueprint.
 
 ## `Separated.lean` (from `Integrals.lean`, `Metric.lean`, `Basic.lean`)
 
