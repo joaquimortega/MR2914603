@@ -108,6 +108,23 @@ lemma HasPVSum.of_sdiff_singleton (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite)
   have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
   rw [h1, finsum_mem_insert _ h3 h2]
 
+/-- A term of a principal value can be left out. -/
+lemma HasPVSum.sdiff_singleton (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
+    (h : HasPVSum Λ a s) : HasPVSum (Λ \ {c}) a (s - a c) := by
+  have hfin' : ∀ R : ℝ, ((Λ \ {c}) ∩ ball 0 R).Finite := fun R ↦
+    (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
+  have h1 : Tendsto (fun R : ℝ ↦ (∑ᶠ l ∈ Λ ∩ ball 0 R, a l) - a c) atTop (𝓝 (s - a c)) :=
+    Tendsto.sub_const h _
+  refine h1.congr' ?_
+  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
+  have h2 : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
+    ext z
+    rcases eq_or_ne z c with rfl | hz
+    · simp [hc, hR]
+    · simp [hz]
+  have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
+  rw [h2, finsum_mem_insert _ h3 (hfin' R), add_sub_cancel_left]
+
 end PVSum
 
 /-! ## The identity (13) -/
