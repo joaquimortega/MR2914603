@@ -10,7 +10,7 @@ None of them affects the main theorems.
 5. **Lemma 4(ii), p. 226.** The upper exponent `2-δ` is false, for example for `|z|^γ` with `γ ≥ 4`; `1/δ` is right (found before in MR2538941). The upper bound is not used in this paper.
 6. **p. 228.** `D^δ(λ) ⊆ Q_λ` for all `δ ≤ δ₁` needs `δ₁` small depending on the constants of Lemma 4, not only `|λ-λ'| > 2δ₁ max(ρ(λ), ρ(λ'))`.
 7. **p. 229, before (9).** The two integrals must be over `ℂ∖D(λ)` with `|λ-z|`, and the factor is `ρ(λ)^t`: the sum is over `λ'`, with `λ` fixed.
-8. Misprints. p. 227, line 2: "Theorem 2" should be Theorem 1. p. 233: `dz` should be `dw` in two integrals. p. 239, last display: `dm(z)/ρ(z)²` is missing in the first term of the right side, and the sum over `λ'` and the integral in the second.
+8. Misprints. p. 227, line 2: "Theorem 2" should be Theorem 1. p. 228: `dm(z)` is missing in two integrals of the sum of `|λ|^{-α}`. p. 233: `dz` should be `dw` in two integrals. p. 234: that only large discs matter in (17) follows from (3), not from (16). p. 239, last display: `dm(z)/ρ(z)²` is missing in the first term of the right side, and the sum over `λ'` and the integral in the second.
 9. p. 224, comment on Gabor frames: with integer translations and modulations, the window that corresponds to the square lattice is `e^{-πx²}`; `e^{-(π/2)x²}` gives a rectangular lattice of the same density.
 
 ## 2. Changes and generalizations in the formalization
