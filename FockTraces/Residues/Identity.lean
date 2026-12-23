@@ -36,17 +36,17 @@ namespace FockTraces
 variable {χ : ℂ → ℂ}
 
 /-- `∂̄χ` is continuous if `χ` is `C¹`. -/
-theorem continuous_dbar (hχ : ContDiff ℝ 1 χ) : Continuous (dbar χ) := by
+private theorem continuous_dbar (hχ : ContDiff ℝ 1 χ) : Continuous (dbar χ) := by
   have := hχ.continuous_fderiv one_ne_zero
   unfold dbar
   fun_prop
 
 /-- `∂̄χ` has compact support if `χ` has. -/
-theorem hasCompactSupport_dbar (hc : HasCompactSupport χ) : HasCompactSupport (dbar χ) :=
+private theorem hasCompactSupport_dbar (hc : HasCompactSupport χ) : HasCompactSupport (dbar χ) :=
   hc.of_isClosed_subset (isClosed_tsupport _) (tsupport_dbar_subset χ)
 
 /-- `∂̄χ` vanishes off the topological support of `χ`. -/
-theorem dbar_eq_zero_of_notMem_tsupport {w : ℂ} (hw : w ∉ tsupport χ) : dbar χ w = 0 :=
+private theorem dbar_eq_zero_of_notMem_tsupport {w : ℂ} (hw : w ∉ tsupport χ) : dbar χ w = 0 :=
   image_eq_zero_of_notMem_tsupport fun h ↦ hw (tsupport_dbar_subset χ h)
 
 /-- `∫ ∂̄χ H = 0` for `H` holomorphic near the support of `χ`. -/
