@@ -24,18 +24,6 @@ namespace FockTraces.Beurling
 
 variable {f : ℂ → ℂ}
 
-/-- `∂f` is of class `C^m` if `f` is of class `C^n` and `m + 1 ≤ n`. -/
-theorem contDiff_dz {m n : WithTop ℕ∞} (hf : ContDiff ℝ n f) (hmn : m + 1 ≤ n) :
-    ContDiff ℝ m (dz f) := by
-  have h := hf.fderiv_right hmn
-  unfold dz
-  exact contDiff_const.mul ((h.clm_apply contDiff_const).sub
-    (contDiff_const.mul (h.clm_apply contDiff_const)))
-
-/-- `∂f` is compactly supported when `f` is. -/
-theorem hasCompactSupport_dz (hc : HasCompactSupport f) : HasCompactSupport (dz f) :=
-  HasCompactSupport.intro hc fun _ hz ↦ dz_eq_zero_of_notMem_tsupport hz
-
 /-- `∂(Cf) = C(∂f)` for compactly supported `C¹` data. -/
 theorem dz_cauchyTransform (hf : ContDiff ℝ 1 f) (hc : HasCompactSupport f) :
     dz (cauchyTransform f) = cauchyTransform (dz f) := by
