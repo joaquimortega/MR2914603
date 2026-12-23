@@ -143,7 +143,7 @@ private theorem eLpNorm_count_le [Fintype ι] [MeasurableSpace ι] [MeasurableSi
 private def kernelOp [Fintype ι] (K : ι → ι → ℝ≥0) (f : ι → ℂ) (b : ι) : ℂ :=
   ∑ l, ((K b l : ℝ) : ℂ) * f l
 
-private theorem nnnorm_kernelOp_le [Fintype ι] (K : ι → ι → ℝ≥0) (f : ι → ℂ) (b : ι) :
+private theorem nnNorm_kernelOp_le [Fintype ι] (K : ι → ι → ℝ≥0) (f : ι → ℂ) (b : ι) :
     ‖kernelOp K f b‖₊ ≤ ∑ l, K b l * ‖f l‖₊ := by
   refine (nnNorm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun l _ ↦ ?_)
   rw [nnNorm_mul, Complex.nnNorm_real, NNReal.nnNorm_eq]
@@ -154,7 +154,7 @@ private theorem eLpNorm_kernelOp_one_le [Fintype ι] [MeasurableSpace ι] [Measu
     eLpNorm (kernelOp K f) 1 Measure.count ≤ B * eLpNorm f 1 Measure.count := by
   have h := eLpNorm_count_le f (kernelOp K f) (p := 1) one_pos (C := B) (by
     simp only [NNReal.rpow_one]
-    exact (Finset.sum_le_sum fun b _ ↦ nnnorm_kernelOp_le K f b).trans (sum_kernel_le hcol _))
+    exact (Finset.sum_le_sum fun b _ ↦ nnNorm_kernelOp_le K f b).trans (sum_kernel_le hcol _))
   rwa [ENNReal.ofReal_one, div_one, NNReal.rpow_one] at h
 
 /-- The bound of `kernelOp` on `ℓ²` by the weighted Schur test. -/
@@ -166,7 +166,7 @@ private theorem eLpNorm_kernelOp_two_le [Fintype ι] [MeasurableSpace ι] [Measu
       ↑((A * B) ^ (1 / 2 : ℝ)) * eLpNorm f 2 Measure.count := by
   have h := eLpNorm_count_le f (kernelOp K f) (p := 2) two_pos (C := A * B) (by
     simp only [NNReal.rpow_two]
-    exact (Finset.sum_le_sum fun b _ ↦ pow_le_pow_left₀ zero_le (nnnorm_kernelOp_le K f b) 2).trans
+    exact (Finset.sum_le_sum fun b _ ↦ pow_le_pow_left₀ zero_le (nnNorm_kernelOp_le K f b) 2).trans
       (sum_sq_kernel_le hw hrow hcol _))
   rwa [ENNReal.ofReal_ofNat 2] at h
 
