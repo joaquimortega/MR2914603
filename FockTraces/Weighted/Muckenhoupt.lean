@@ -145,20 +145,24 @@ variable {p : ℝ} {W : ℂ → ℝ≥0∞}
 /-- The dual weight `v = W^{-1/(p-1)}`. -/
 def dual (p : ℝ) (W : ℂ → ℝ≥0∞) (z : ℂ) : ℝ≥0∞ := W z ^ (-(1 / (p - 1)))
 
+/-- The dual weight is measurable. -/
 theorem measurable_dual (h : ApWeight p W) : Measurable (dual p W) :=
   h.measurable.pow_const _
 
+/-- The dual weight is finite a.e. -/
 theorem ae_dual_ne_top (h : ApWeight p W) (hp : 1 < p) : ∀ᵐ z, dual p W z ≠ ∞ := by
   filter_upwards [h.ae_ne_zero] with z hz
   have : 0 < 1 / (p - 1) := one_div_pos.2 (by linarith)
   simp only [dual, ne_eq, ENNReal.rpow_eq_top_iff, not_or, not_and, not_lt]
   exact ⟨fun h0 ↦ absurd h0 hz, fun htop ↦ absurd htop (h.ne_top z)⟩
 
+/-- The dual weight does not vanish. -/
 theorem dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (z : ℂ) : dual p W z ≠ 0 := by
   have : 0 < 1 / (p - 1) := one_div_pos.2 (by linarith)
   simp only [dual, ne_eq, ENNReal.rpow_eq_zero_iff, not_or, not_and, not_lt]
   exact ⟨fun _ ↦ by linarith, fun htop ↦ absurd htop (h.ne_top z)⟩
 
+/-- Every disc has positive `W`-mass. -/
 theorem setLIntegral_ball_ne_zero (h : ApWeight p W) (a : ℂ) {r : ℝ} (hr : 0 < r) :
     ∫⁻ z in ball a r, W z ≠ 0 := by
   intro h0
@@ -168,6 +172,7 @@ theorem setLIntegral_ball_ne_zero (h : ApWeight p W) (a : ℂ) {r : ℝ} (hr : 0
   rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h1
   exact (measure_ball_pos volume a hr).ne' h1
 
+/-- Every disc has positive `v`-mass. -/
 theorem setLIntegral_ball_dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (a : ℂ) {r : ℝ}
     (hr : 0 < r) : ∫⁻ z in ball a r, dual p W z ≠ 0 := by
   intro h0
@@ -177,6 +182,7 @@ theorem setLIntegral_ball_dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (a : ℂ)
   rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h1
   exact (measure_ball_pos volume a hr).ne' h1
 
+/-- Every disc has finite `v`-mass. -/
 theorem setLIntegral_ball_dual_ne_top (h : ApWeight p W) (hp : 1 < p) (a : ℂ) (r : ℝ) :
     ∫⁻ z in ball a r, dual p W z ≠ ∞ := by
   rcases le_or_gt r 0 with hr | hr

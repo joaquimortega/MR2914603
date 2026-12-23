@@ -26,6 +26,9 @@ sum is estimated in the weighted norm by duality, and the plane is exhausted by 
 
 The proof uses of `f` that it belongs to `L²` and has compact support; the hypothesis that `f` is
 bounded is part of the statement but is not needed.
+
+In the duality argument the test function is built from the truncations `min(|T(f 1_{Q*})|, n)`, so
+that the quantity by which one divides is finite; the bound then follows by monotone convergence.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock TauCeti

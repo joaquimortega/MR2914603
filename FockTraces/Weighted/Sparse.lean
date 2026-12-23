@@ -15,6 +15,17 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling
 If `T` is a Calderón–Zygmund operator on `L²(ℂ)`, `f ∈ L²` and `Q` is a dyadic square, then a.e.
 on `Q` the function `|T(f 1_{Q*})|` is bounded by a sum `C ∑ ⟨|f|⟩_{P*} 1_P` over a family of
 squares `P ⊆ Q` which have pairwise disjoint subsets `E_P` of at least half their area.
+
+## Implementation notes
+
+Differences from the written proof, none of them in the statement proved.
+
+* The tail of the kernel is summed over dyadic annuli centred at the centre of `P`, not at the
+  auxiliary point `x'`; all the discs of radius at least `8ℓ_P` about this centre contain `x'`.
+* One constant `A` serves for the bad sets of `Q` and of its children.
+* The case `⟨|f|⟩_{Q*} = 0`, in which the weak type estimate says nothing, is treated separately.
+* The sparse family is indexed by pairs (generation, square), and `E_P` is `P` minus the union of the
+  next generation; it is not needed that different generations have different squares.
 -/
 
 open MeasureTheory Metric Set Complex TauCeti
@@ -36,6 +47,7 @@ def starAverage (f : ℂ → ℂ) (q : DSquare) : ℝ≥0∞ := ⨍⁻ z in squa
 abbrev cutStar (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare) : Lp ℂ 2 (volume : Measure ℂ) :=
   cutoff f (squareStar q) measurableSet_ball
 
+/-- `cutoff f s` is a.e. equal to `f 1_s`. -/
 theorem coeFn_cutoff (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ} (hs : MeasurableSet s) :
     cutoff f s hs =ᵐ[volume] s.indicator f :=
   MemLp.coeFn_toLp _

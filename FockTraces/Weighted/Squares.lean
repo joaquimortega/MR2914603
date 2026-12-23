@@ -43,8 +43,10 @@ def squareStar (q : DSquare) : Set ℂ := ball (squareCentre q) (8 * squareSide 
 def czSquares (E : Set ℂ) : Set DSquare :=
   calderonZygmundCubes ((measurableEquivPi.symm ⁻¹' E).indicator 1) 8⁻¹
 
+/-- The side of a dyadic square is positive. -/
 theorem squareSide_pos (q : DSquare) : 0 < squareSide q := zpow_pos two_pos _
 
+/-- Dyadic squares are measurable. -/
 theorem measurableSet_dyadicSquare (q : DSquare) : MeasurableSet (dyadicSquare q) :=
   measurableEquivPi.measurable (measurableSet_dyadicCube q.1 q.2)
 
@@ -52,19 +54,23 @@ private theorem volume_preimage_equivPi {s : Set (Fin 2 → ℝ)} (hs : Measurab
     volume (measurableEquivPi ⁻¹' s) = volume s :=
   volume_preserving_equiv_pi.measure_preimage hs.nullMeasurableSet
 
+/-- The area of a dyadic square. -/
 theorem volume_dyadicSquare (q : DSquare) :
     volume (dyadicSquare q) = ENNReal.ofReal (squareSide q ^ 2) := by
   rw [dyadicSquare, volume_preimage_equivPi (measurableSet_dyadicCube q.1 q.2),
     volume_dyadicCube, Fintype.card_fin, squareSide]
 
+/-- Dyadic squares have positive area. -/
 theorem volume_dyadicSquare_pos (q : DSquare) : 0 < volume (dyadicSquare q) := by
   rw [volume_dyadicSquare]
   exact ENNReal.ofReal_pos.2 (pow_pos (squareSide_pos q) 2)
 
+/-- Dyadic squares have finite area. -/
 theorem volume_dyadicSquare_ne_top (q : DSquare) : volume (dyadicSquare q) ≠ ∞ := by
   rw [volume_dyadicSquare]
   exact ENNReal.ofReal_ne_top
 
+/-- The area of `Q*` is `64π` times that of `Q`. -/
 theorem volume_squareStar (q : DSquare) :
     volume (squareStar q) = ENNReal.ofReal (64 * Real.pi) * volume (dyadicSquare q) := by
   have h := squareSide_pos q
@@ -84,6 +90,7 @@ theorem squareCentre_mem (q : DSquare) : squareCentre q ∈ dyadicSquare q := by
   rw [dyadicSquare, mem_preimage, h]
   exact centre_mem_dyadicCube q.1 q.2
 
+/-- A point of a square is within one side length of its centre. -/
 theorem dist_squareCentre_le {q : DSquare} {z : ℂ} (hz : z ∈ dyadicSquare q) :
     dist z (squareCentre q) ≤ squareSide q := by
   have h := dyadicCube_subset_closedBall q.1 q.2 hz
@@ -95,11 +102,13 @@ theorem dist_squareCentre_le {q : DSquare} {z : ℂ} (hz : z ∈ dyadicSquare q)
   rw [sub_re, sub_im]
   linarith
 
+/-- A square lies in its disc `Q*`. -/
 theorem dyadicSquare_subset_squareStar (q : DSquare) : dyadicSquare q ⊆ squareStar q := by
   intro z hz
   have := squareSide_pos q
   exact mem_ball.2 ((dist_squareCentre_le hz).trans_lt (by linarith))
 
+/-- For a smaller square `P ⊆ Q`, the disc `P*` lies in `Q*`. -/
 theorem squareStar_subset {p q : DSquare} (h : dyadicSquare p ⊆ dyadicSquare q)
     (hl : p.1 < q.1) : squareStar p ⊆ squareStar q := by
   refine ball_subset_ball' ?_
@@ -129,6 +138,8 @@ private theorem setLIntegral_indicator_dyadicCube (hE : MeasurableSet E) (p : DS
   rw [lintegral_indicator_one (measurableEquivPi.symm.measurable hE),
     Measure.restrict_apply' (measurableSet_dyadicCube _ _), volume_inter_dyadicCube hE]
 
+/-- The Calderón–Zygmund squares of a small subset of `Q` are smaller than `Q` and lie in
+it. -/
 theorem czSquares_subset (hE : MeasurableSet E) (hsub : E ⊆ dyadicSquare q)
     (hvol : volume E ≤ volume (dyadicSquare q) / 16) (hp : p ∈ czSquares E) :
     dyadicSquare p ⊆ dyadicSquare q ∧ p.1 < q.1 := by
@@ -166,6 +177,7 @@ theorem czSquares_subset (hE : MeasurableSet E) (hsub : E ⊆ dyadicSquare q)
   obtain rfl : p = q := Prod.ext h1 h2
   exact (lt_setLAverage_of_mem_calderonZygmundCubes hp).not_ge hq
 
+/-- The set fills at most half of each of its Calderón–Zygmund squares. -/
 theorem volume_inter_czSquares_le (hE : MeasurableSet E) (hp : p ∈ czSquares E) :
     volume (E ∩ dyadicSquare p) ≤ volume (dyadicSquare p) / 2 := by
   have h := setLAverage_le_of_mem_calderonZygmundCubes hp
@@ -178,10 +190,12 @@ theorem volume_inter_czSquares_le (hE : MeasurableSet E) (hp : p ∈ czSquares E
       ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]
   rw [h48, volume_dyadicSquare, squareSide, ENNReal.div_eq_inv_mul]
 
+/-- Calderón–Zygmund squares are pairwise disjoint. -/
 theorem pairwiseDisjoint_czSquares (E : Set ℂ) :
     (czSquares E).PairwiseDisjoint dyadicSquare :=
   fun _ hp _ hp' hne ↦ (pairwiseDisjoint_calderonZygmundCubes hp hp' hne).preimage _
 
+/-- The total area of the Calderón–Zygmund squares is at most `8 |E|`. -/
 theorem tsum_volume_czSquares_le (hE : MeasurableSet E) :
     ∑' p : czSquares E, volume (dyadicSquare p) ≤ 8 * volume E := by
   have hterm (p : czSquares E) :
@@ -200,6 +214,7 @@ theorem tsum_volume_czSquares_le (hE : MeasurableSet E) :
     fun p _ ↦ hE.inter (measurableSet_dyadicSquare p)]
   exact measure_mono (iUnion₂_subset fun _ _ ↦ inter_subset_left)
 
+/-- The Calderón–Zygmund squares cover the set up to a null set. -/
 theorem ae_mem_biUnion_czSquares (hE : MeasurableSet E) (hfin : volume E ≠ ∞) :
     ∀ᵐ x, x ∈ E → x ∈ ⋃ p ∈ czSquares E, dyadicSquare p := by
   have hA : MeasurableSet (measurableEquivPi.symm ⁻¹' E) := measurableEquivPi.symm.measurable hE
