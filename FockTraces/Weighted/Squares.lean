@@ -13,7 +13,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 
 The dyadic cubes of `Fin 2 → ℝ` of Tau Ceti, transported to `ℂ` by the volume preserving
 equivalence `Complex.measurableEquivPi`: centre, side, the disc `Q* = D(c, 8ℓ)`, and the
-Calderón–Zygmund squares of the indicator of a set.
+Calderón–Zygmund squares of the indicator of a set, which are used in the sparse domination of
+`FockTraces.Weighted.Sparse` (Stein, *Harmonic analysis*, Ch. V).
 -/
 
 open MeasureTheory Metric Set Complex TauCeti
@@ -54,8 +55,7 @@ private theorem volume_preimage_equivPi {s : Set (Fin 2 → ℝ)} (hs : Measurab
     volume (measurableEquivPi ⁻¹' s) = volume s :=
   volume_preserving_equiv_pi.measure_preimage hs.nullMeasurableSet
 
-/-- The area of a dyadic square. -/
-theorem volume_dyadicSquare (q : DSquare) :
+private theorem volume_dyadicSquare (q : DSquare) :
     volume (dyadicSquare q) = ENNReal.ofReal (squareSide q ^ 2) := by
   rw [dyadicSquare, volume_preimage_equivPi (measurableSet_dyadicCube q.1 q.2),
     volume_dyadicCube, Fintype.card_fin, squareSide]
@@ -81,8 +81,7 @@ theorem volume_squareStar (q : DSquare) :
   congr 1
   ring
 
-/-- The centre of a dyadic square lies in it. -/
-theorem squareCentre_mem (q : DSquare) : squareCentre q ∈ dyadicSquare q := by
+private theorem squareCentre_mem (q : DSquare) : squareCentre q ∈ dyadicSquare q := by
   have h : measurableEquivPi (squareCentre q) =
       fun i ↦ ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1 := by
     ext i

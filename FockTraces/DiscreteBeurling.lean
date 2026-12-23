@@ -6,8 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.DiscreteBeurling.Summable
-public import FockTraces.Muckenhoupt
-public import FockTraces.Potentials
 
 /-!
 # The discrete Beurling–Ahlfors transform (Theorem 15)

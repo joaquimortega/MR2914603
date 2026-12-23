@@ -17,7 +17,9 @@ For `f ∈ C¹` with compact support the limit (15) exists at every point `ζ`, 
 ## Implementation notes
 
 Green's formula on `|z - ζ| > ε` is replaced by an integration by parts on the whole plane against
-a `C¹` regularization of `1 / (ζ - z)`, equal to it outside the disc of radius `ε`.
+a `C¹` regularization of `1 / (ζ - z)`, equal to it outside the disc of radius `ε`.  As `ε → 0`,
+`∫ ∂f g_ε` tends to `π ∂(Cf)(ζ)` by dominated convergence, and the contribution of the disc to
+`∫ f ∂g_ε` tends to `0` because `∫_{D(ζ, ε)} (ζ - z)̄² = 0` by rotation invariance.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit TauCeti
@@ -173,116 +175,83 @@ private theorem integral_ball_conj_sq (ζ : ℂ) (ε : ℝ) :
   rw [h1]
   linear_combination (-(1 / 2 : ℂ)) * h2
 
-/-- **The principal value** (15) of a compactly supported `C¹` function exists at every point, and
-equals `-π ∂(Cf)`. -/
-public theorem hasBeurlingTransformAt_dz_cauchyTransform {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+/-- The integrals of `∂f` against the regularized kernels tend to `π ∂(Cf)`. -/
+private theorem tendsto_integral_dz_mul_regKernel {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
     (hc : HasCompactSupport f) (ζ : ℂ) :
-    HasBeurlingTransformAt f ζ (-(π : ℂ) * dz (cauchyTransform f) ζ) := by
+    Tendsto (fun ε : ℝ ↦ ∫ z, dz f z * regKernel ε (ζ - z)) (𝓝[>] 0)
+      (𝓝 ((π : ℂ) * dz (cauchyTransform f) ζ)) := by
   have hdfc : HasCompactSupport (dz f) := hasCompactSupport_dz hc
   have hdf : Continuous (dz f) := (contDiff_dz (m := 0) hf (by simp)).continuous
-  have hfd : Differentiable ℝ f := hf.differentiable one_ne_zero
-  obtain ⟨L, hL⟩ := hf.lipschitzWith_of_hasCompactSupport hc one_ne_zero
   -- the limit of the regularized integrals
-  have hlim : Tendsto (fun ε : ℝ ↦ ∫ z, dz f z * regKernel ε (ζ - z)) (𝓝[>] 0)
-      (𝓝 ((π : ℂ) * dz (cauchyTransform f) ζ)) := by
-    have e : (π : ℂ) * dz (cauchyTransform f) ζ = ∫ z, dz f z * (ζ - z)⁻¹ := by
-      rw [dz_cauchyTransform hf hc, cauchyTransform_apply, smul_eq_mul,
-        mul_inv_cancel_left₀ (ofReal_ne_zero.2 Real.pi_ne_zero)]
-      simp only [smul_eq_mul, mul_comm]
-    rw [e]
-    have hbound : Integrable fun z ↦ 2 * ‖dz f z / (ζ - z)‖ :=
-      (integrable_div_sub hdf hdfc ζ).norm.const_mul 2
-    refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ hbound ?_
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact (hdf.mul (contDiff_regKernel hε ζ).continuous).aestronglyMeasurable
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      refine .of_forall fun z ↦ ?_
-      rw [norm_mul, norm_div, div_eq_mul_inv, mul_left_comm]
-      exact mul_le_mul_of_nonneg_left (norm_regKernel_le hε _) (norm_nonneg _)
-    · filter_upwards [compl_mem_ae_iff.2 (measure_singleton ζ)] with z hz
-      have : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hz))
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [Ioo_mem_nhdsGT this] with ε hε
-      rw [regKernel_of_le hε.1 hε.2.le]
-  -- the error on the disc
-  have herr : Tendsto (fun ε : ℝ ↦ ∫ z in ball ζ ε, f z * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4))
+  have e : (π : ℂ) * dz (cauchyTransform f) ζ = ∫ z, dz f z * (ζ - z)⁻¹ := by
+    rw [dz_cauchyTransform hf hc, cauchyTransform_apply, smul_eq_mul,
+      mul_inv_cancel_left₀ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+    simp only [smul_eq_mul, mul_comm]
+  rw [e]
+  have hbound : Integrable fun z ↦ 2 * ‖dz f z / (ζ - z)‖ :=
+    (integrable_div_sub hdf hdfc ζ).norm.const_mul 2
+  refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ hbound ?_
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (hdf.mul (contDiff_regKernel hε ζ).continuous).aestronglyMeasurable
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    refine .of_forall fun z ↦ ?_
+    rw [norm_mul, norm_div, div_eq_mul_inv, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (norm_regKernel_le hε _) (norm_nonneg _)
+  · filter_upwards [compl_mem_ae_iff.2 (measure_singleton ζ)] with z hz
+    have : 0 < ‖ζ - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hz))
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT this] with ε hε
+    rw [regKernel_of_le hε.1 hε.2.le]
+
+/-- The contribution of the disc of radius `ε` tends to `0`. -/
+private theorem tendsto_setIntegral_ball_mul_conj_sq {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) (ζ : ℂ) :
+    Tendsto (fun ε : ℝ ↦ ∫ z in ball ζ ε, f z * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4))
       (𝓝[>] 0) (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun ε : ℝ ↦ L * π * ε) ?_ ?_
-    swap
-    · have := ((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul ((L : ℝ) * π)).mono_left
-        (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-      simpa using this
-    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    have hi (g : ℂ → ℂ) (hg : Continuous g) : IntegrableOn g (ball ζ ε) :=
-      (hg.continuousOn.integrableOn_compact (isCompact_closedBall ζ ε)).mono_set
-        ball_subset_closedBall
-    have hk : Continuous fun z : ℂ ↦ conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4 :=
-      ((continuous_conj.comp (continuous_const.sub continuous_id)).pow 2).div_const _
-    have e : ∫ z in ball ζ ε, f z * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) =
-        ∫ z in ball ζ ε, (f z - f ζ) * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) := by
-      have h0 : ∫ z in ball ζ ε, f ζ * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) = 0 := by
-        rw [integral_const_mul, integral_div, integral_ball_conj_sq, zero_div, mul_zero]
-      have hs := integral_sub (hi _ (hf.continuous.mul hk))
-        (hi _ ((continuous_const (y := f ζ)).mul hk))
-      simp only [Pi.mul_apply] at hs
-      simp only [sub_mul]
-      rw [hs, h0, sub_zero]
-    rw [e]
-    have hb : ∀ z ∈ ball ζ ε,
-        ‖(f z - f ζ) * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4)‖ ≤ L * ε * (ε ^ 2 / ε ^ 4) := by
-      intro z hz
-      rw [mem_ball] at hz
-      rw [norm_mul, norm_div, norm_pow, norm_pow, RCLike.norm_conj, norm_real,
-        Real.norm_of_nonneg hε.le, ← dist_eq_norm, ← dist_eq_norm ζ, dist_comm ζ]
-      gcongr
-      exact (hL.dist_le_mul z ζ).trans (by gcongr)
-    refine (norm_setIntegral_le_of_norm_le_const measure_ball_lt_top hb).trans_eq ?_
-    rw [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-      ENNReal.toReal_ofReal hε.le, ENNReal.coe_toReal, NNReal.coe_real_pi]
-    field_simp
-  have hfin := hlim.neg.sub herr
-  rw [sub_zero, ← neg_mul] at hfin
-  refine hfin.congr' ?_
+  obtain ⟨L, hL⟩ := hf.lipschitzWith_of_hasCompactSupport hc one_ne_zero
+  refine squeeze_zero_norm' (a := fun ε : ℝ ↦ L * π * ε) ?_ ?_
+  swap
+  · have := ((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul ((L : ℝ) * π)).mono_left
+      (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simpa using this
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  have hi (g : ℂ → ℂ) (hg : Continuous g) : IntegrableOn g (ball ζ ε) :=
+    (hg.continuousOn.integrableOn_compact (isCompact_closedBall ζ ε)).mono_set
+      ball_subset_closedBall
+  have hk : Continuous fun z : ℂ ↦ conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4 :=
+    ((continuous_conj.comp (continuous_const.sub continuous_id)).pow 2).div_const _
+  have e : ∫ z in ball ζ ε, f z * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) =
+      ∫ z in ball ζ ε, (f z - f ζ) * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) := by
+    have h0 : ∫ z in ball ζ ε, f ζ * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4) = 0 := by
+      rw [integral_const_mul, integral_div, integral_ball_conj_sq, zero_div, mul_zero]
+    have hs := integral_sub (hi _ (hf.continuous.mul hk))
+      (hi _ ((continuous_const (y := f ζ)).mul hk))
+    simp only [Pi.mul_apply] at hs
+    simp only [sub_mul]
+    rw [hs, h0, sub_zero]
+  rw [e]
+  have hb : ∀ z ∈ ball ζ ε,
+      ‖(f z - f ζ) * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4)‖ ≤ L * ε * (ε ^ 2 / ε ^ 4) := by
+    intro z hz
+    rw [mem_ball] at hz
+    rw [norm_mul, norm_div, norm_pow, norm_pow, RCLike.norm_conj, norm_real,
+      Real.norm_of_nonneg hε.le, ← dist_eq_norm, ← dist_eq_norm ζ, dist_comm ζ]
+    gcongr
+    exact (hL.dist_le_mul z ζ).trans (by gcongr)
+  refine (norm_setIntegral_le_of_norm_le_const measure_ball_lt_top hb).trans_eq ?_
+  rw [measureReal_def, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal hε.le, ENNReal.coe_toReal, NNReal.coe_real_pi]
+  field_simp
+
+/-- Splitting `∫ f ∂g_ε` into the disc of radius `ε` and its complement. -/
+private theorem integral_mul_dz_regKernel {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) (ζ : ℂ) {ε : ℝ} (hε : 0 < ε) :
+    ∫ z, f z * dz (fun y ↦ regKernel ε (ζ - y)) z =
+      (∫ z in ball ζ ε, f z * (conj (ζ - z) ^ 2 / (ε : ℂ) ^ 4)) +
+        ∫ z in (ball ζ ε)ᶜ, f z / (ζ - z) ^ 2 := by
   have hg := contDiff_regKernel hε ζ
   set g : ℂ → ℂ := fun y ↦ regKernel ε (ζ - y) with hgdef
-  have hgd : Differentiable ℝ g := hg.differentiable one_ne_zero
   have hdg : Continuous (dz g) := (contDiff_dz (m := 0) hg (by simp)).continuous
-  -- integration by parts
-  have hibp (v : ℂ) : ∫ z, fderiv ℝ f z v * g z = -∫ z, f z * fderiv ℝ g z v := by
-    have h1 : Continuous fun z ↦ fderiv ℝ f z v :=
-      (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
-    have h2 : Continuous fun z ↦ fderiv ℝ g z v :=
-      (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
-    have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (v := v)
-      (f := f) (g := g)
-      ((h1.mul hg.continuous).integrable_of_hasCompactSupport (hc.fderiv_apply ℝ v).mul_right)
-      ((hf.continuous.mul h2).integrable_of_hasCompactSupport hc.mul_right)
-      ((hf.continuous.mul hg.continuous).integrable_of_hasCompactSupport hc.mul_right)
-      (fun x _ ↦ hfd x) (fun x _ ↦ hgd x)
-    rw [h, neg_neg]
-  have hparts : ∫ z, dz f z * g z = -∫ z, f z * dz g z := by
-    have hi1 (v : ℂ) : Integrable fun z ↦ fderiv ℝ f z v * g z :=
-      (((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
-        hg.continuous).integrable_of_hasCompactSupport (hc.fderiv_apply ℝ v).mul_right
-    have hi2 (v : ℂ) : Integrable fun z ↦ f z * fderiv ℝ g z v :=
-      (hf.continuous.mul ((hg.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-        ).integrable_of_hasCompactSupport hc.mul_right
-    have e1 : (fun z ↦ dz f z * g z) = fun z ↦
-        (1 / 2 : ℂ) * (fderiv ℝ f z 1 * g z - I * (fderiv ℝ f z I * g z)) := by
-      funext z
-      simp only [dz]
-      ring
-    have e2 : (fun z ↦ f z * dz g z) = fun z ↦
-        (1 / 2 : ℂ) * (f z * fderiv ℝ g z 1 - I * (f z * fderiv ℝ g z I)) := by
-      funext z
-      simp only [dz]
-      ring
-    rw [e1, e2, integral_const_mul, integral_const_mul,
-      integral_sub (hi1 1) ((hi1 I).const_mul I), integral_sub (hi2 1) ((hi2 I).const_mul I),
-      integral_const_mul, integral_const_mul, hibp, hibp]
-    ring
-  -- splitting the integral
   have hint : Integrable fun z ↦ f z * dz g z :=
     (hf.continuous.mul hdg).integrable_of_hasCompactSupport hc.mul_right
   have hin : ∫ z in ball ζ ε, f z * dz g z =
@@ -304,7 +273,19 @@ public theorem hasBeurlingTransformAt_dz_cauchyTransform {f : ℂ → ℂ} (hf :
     push_cast
     rw [← mul_conj']
     field_simp
-  rw [hparts, neg_neg, ← hin, ← hout, ← integral_add_compl measurableSet_ball hint,
-    add_sub_cancel_left]
+  rw [← hin, ← hout, integral_add_compl measurableSet_ball hint]
+
+/-- **The principal value** (15) of a compactly supported `C¹` function exists at every point, and
+equals `-π ∂(Cf)`. -/
+public theorem hasBeurlingTransformAt_dz_cauchyTransform {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) (ζ : ℂ) :
+    HasBeurlingTransformAt f ζ (-(π : ℂ) * dz (cauchyTransform f) ζ) := by
+  have hfin := (tendsto_integral_dz_mul_regKernel hf hc ζ).neg.sub
+    (tendsto_setIntegral_ball_mul_conj_sq hf hc ζ)
+  rw [sub_zero, ← neg_mul] at hfin
+  refine hfin.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  rw [integral_dz_mul_eq_neg hf (contDiff_regKernel hε ζ) hc, neg_neg,
+    integral_mul_dz_regKernel hf hc ζ hε, add_sub_cancel_left]
 
 end FockTraces.Beurling

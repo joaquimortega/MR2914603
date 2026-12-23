@@ -8,6 +8,7 @@ module
 public import FockTraces.Weighted.Squares
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling
+import MarcoMassanedaOrtega.Integrals
 
 /-!
 # Sparse domination of Calderón–Zygmund operators
@@ -15,6 +16,11 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling
 If `T` is a Calderón–Zygmund operator on `L²(ℂ)`, `f ∈ L²` and `Q` is a dyadic square, then a.e.
 on `Q` the function `|T(f 1_{Q*})|` is bounded by a sum `C ∑ ⟨|f|⟩_{P*} 1_P` over a family of
 squares `P ⊆ Q` which have pairwise disjoint subsets `E_P` of at least half their area.
+
+This is the first half of the proof of the weighted bound quoted by the paper from E. M. Stein,
+*Harmonic analysis*, Chapter V.  The recursion step uses the weak type `(1,1)` bounds of `T` and of
+the maximal function, the Calderón–Zygmund squares of the bad set, and the smoothness of the kernel;
+the bound follows by iterating it over the generations of squares.
 
 ## Implementation notes
 
@@ -28,7 +34,7 @@ Differences from the written proof, none of them in the statement proved.
   the next generation; it is not needed that different generations have different squares.
 -/
 
-open MeasureTheory Metric Set Complex TauCeti
+open MeasureTheory Metric Set Complex TauCeti MMO
 open scoped ENNReal NNReal
 
 @[expose] public noncomputable section
@@ -36,7 +42,7 @@ open scoped ENNReal NNReal
 namespace FockTraces
 
 /-- The function `f 1_s`, as an element of `L²`. -/
-def cutoff (f : Lp ℂ 2 (volume : Measure ℂ)) (s : Set ℂ) (hs : MeasurableSet s) :
+def cutoffLp (f : Lp ℂ 2 (volume : Measure ℂ)) (s : Set ℂ) (hs : MeasurableSet s) :
     Lp ℂ 2 (volume : Measure ℂ) :=
   ((Lp.memLp f).indicator hs.nullMeasurableSet).toLp _
 
@@ -45,15 +51,15 @@ def starAverage (f : ℂ → ℂ) (q : DSquare) : ℝ≥0∞ := ⨍⁻ z in squa
 
 /-- The function `f 1_{Q*}`, as an element of `L²`. -/
 abbrev cutStar (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare) : Lp ℂ 2 (volume : Measure ℂ) :=
-  cutoff f (squareStar q) measurableSet_ball
+  cutoffLp f (squareStar q) measurableSet_ball
 
-/-- `cutoff f s` is a.e. equal to `f 1_s`. -/
-theorem coeFn_cutoff (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ} (hs : MeasurableSet s) :
-    cutoff f s hs =ᵐ[volume] s.indicator f :=
+/-- `cutoffLp f s` is a.e. equal to `f 1_s`. -/
+theorem coeFn_cutoffLp (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ} (hs : MeasurableSet s) :
+    cutoffLp f s hs =ᵐ[volume] s.indicator f :=
   MemLp.coeFn_toLp _
 
 /-- Lebesgue measure on `ℂ` is doubling with constant `4`. -/
-theorem isDoubling_volume_complex : IsDoubling (volume : Measure ℂ) 4 := by
+private theorem isDoubling_volume_complex : IsDoubling (volume : Measure ℂ) 4 := by
   refine isDoubling_iff.2 fun x r ↦ ?_
   rcases le_or_gt r 0 with hr | _
   · rw [ball_eq_empty.2 (by linarith)]
@@ -71,7 +77,7 @@ private theorem lintegral_enorm_cutStar (f : Lp ℂ 2 (volume : Measure ℂ)) (q
   rw [starAverage, measure_mul_setLAverage _ hfin,
     ← lintegral_indicator (show MeasurableSet (squareStar q) from measurableSet_ball)]
   refine lintegral_congr_ae ?_
-  filter_upwards [coeFn_cutoff f (s := squareStar q) measurableSet_ball] with z hz
+  filter_upwards [coeFn_cutoffLp f (s := squareStar q) measurableSet_ball] with z hz
   rw [hz, eNorm_indicator_eq_indicator_eNorm]
 
 private theorem starAverage_ne_top (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare) :
@@ -207,9 +213,7 @@ private theorem setLIntegral_compl_ball_le {g : ℂ → ℝ≥0∞} {c : ℂ} {r
             ring
           have hvol : volume (ball c (2 ^ (j + 1) * r)) =
               ENNReal.ofReal ((2 ^ (j + 1) * r) ^ 2 * Real.pi) := by
-            rw [Complex.volume_ball, ← ENNReal.ofReal_pow (by positivity),
-              ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-              NNReal.coe_real_pi]
+            rw [volume_ball_eq_ofReal c (by positivity), mul_comm Real.pi]
           rw [hvol, mul_right_comm, ← ENNReal.ofReal_mul (by positivity), hreal,
             ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
   calc ∫⁻ y in (ball c r)ᶜ, g y * ENNReal.ofReal (dist y c ^ (-(2 + δ)))
@@ -218,6 +222,34 @@ private theorem setLIntegral_compl_ball_le {g : ℂ → ℝ≥0∞} {c : ℂ} {r
     _ ≤ ∑' j : ℕ, ENNReal.ofReal (4 * Real.pi * r ^ (-δ)) * ENNReal.ofReal (2 ^ (-δ)) ^ j * a :=
         tsum_le_tsum hterm
     _ = _ := by rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+
+/-- The difference of the kernel at two points of a square `P`, seen from outside `P*`. -/
+private theorem norm_kernel_sub_le (hT : HasStandardKernel T K C δ) {y ξ x c : ℂ} {ℓ : ℝ}
+    (hℓ : 0 < ℓ) (hξ : dist ξ c ≤ ℓ) (hx : dist x c ≤ ℓ) (hy : 8 * ℓ ≤ dist y c) :
+    ‖K ξ y - K x y‖ ≤ C * (8 / 7) ^ (2 + δ) * dist ξ x ^ δ * dist y c ^ (-(2 + δ)) := by
+  have hδ := hT.exponent_pos
+  have hdξx : dist ξ x ≤ 2 * ℓ := by
+    have := dist_triangle_right ξ x c
+    linarith
+  have hyξ : 7 / 8 * dist y c ≤ dist y ξ := by
+    have := dist_triangle y ξ c
+    linarith
+  have hyc0 : 0 < dist y c := lt_of_lt_of_le (by positivity) hy
+  have h2 : 2 * dist ξ x < dist y ξ := by linarith
+  have h := hT.norm_sub_add_norm_sub_le y ξ x h2
+  rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
+  refine (le_add_of_nonneg_left (norm_nonneg _)).trans (h.trans ?_)
+  have h78 : dist y ξ ^ (-(2 + δ)) ≤ (7 / 8 * dist y c) ^ (-(2 + δ)) :=
+    Real.rpow_le_rpow_of_nonpos (by positivity) hyξ (by linarith)
+  have h87 : (7 / 8 * dist y c) ^ (-(2 + δ)) = (8 / 7) ^ (2 + δ) * dist y c ^ (-(2 + δ)) := by
+    rw [Real.mul_rpow (by norm_num) dist_nonneg, Real.rpow_neg (by norm_num),
+      ← Real.inv_rpow (by norm_num), inv_div]
+  rw [div_eq_mul_inv, ← Real.rpow_neg dist_nonneg]
+  calc (C : ℝ) * dist ξ x ^ δ * dist y ξ ^ (-(2 + δ))
+      ≤ C * dist ξ x ^ δ * ((8 / 7) ^ (2 + δ) * dist y c ^ (-(2 + δ))) := by
+        rw [← h87]
+        gcongr
+    _ = C * (8 / 7) ^ (2 + δ) * dist ξ x ^ δ * dist y c ^ (-(2 + δ)) := by ring
 
 /-- The oscillation on a square `P` of `T g`, for `g` vanishing on `P*`. -/
 private theorem exists_enorm_integral_sub_le (hT : HasStandardKernel T K C δ) :
@@ -228,7 +260,7 @@ private theorem exists_enorm_integral_sub_le (hT : HasStandardKernel T K C δ) :
       ∀ ξ ∈ dyadicSquare p, ∀ x ∈ dyadicSquare p,
         ‖(∫ y, K ξ y • g y) - ∫ y, K x y • g y‖ₑ ≤ B * a := by
   have hδ := hT.exponent_pos
-  set c₀ : ℝ := C * (8 / 7) ^ (2 + δ) with hc₀
+  set c₀ : ℝ := C * (8 / 7) ^ (2 + δ)
   set S : ℝ≥0∞ := (1 - ENNReal.ofReal (2 ^ (-δ)))⁻¹ with hS
   have hSfin : S ≠ ∞ := by
     refine ENNReal.inv_ne_top.2 (tsub_pos_of_lt ?_).ne'
@@ -259,28 +291,8 @@ private theorem exists_enorm_integral_sub_le (hT : HasStandardKernel T K C δ) :
     · rw [hy (by rwa [squareStar, ← hc, ← hℓ])]
       simp
     rw [indicator_of_mem (mem_compl hyp)]
-    have hyc : 8 * ℓ ≤ dist y c := not_lt.1 hyp
-    have hyξ : 7 / 8 * dist y c ≤ dist y ξ := by
-      have := dist_triangle y ξ c
-      linarith
-    have hyc0 : 0 < dist y c := lt_of_lt_of_le (by positivity) hyc
-    have h2 : 2 * d < dist y ξ := by linarith
-    have hK : ‖K ξ y - K x y‖ ≤ c₀ * d ^ δ * dist y c ^ (-(2 + δ)) := by
-      have h := hT.norm_sub_add_norm_sub_le y ξ x h2
-      rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
-      refine (le_add_of_nonneg_left (norm_nonneg _)).trans (h.trans ?_)
-      have h78 : dist y ξ ^ (-(2 + δ)) ≤ (7 / 8 * dist y c) ^ (-(2 + δ)) :=
-        Real.rpow_le_rpow_of_nonpos (by positivity) hyξ (by linarith)
-      have h87 : (7 / 8 * dist y c) ^ (-(2 + δ)) =
-          (8 / 7) ^ (2 + δ) * dist y c ^ (-(2 + δ)) := by
-        rw [Real.mul_rpow (by norm_num) dist_nonneg, Real.rpow_neg (by norm_num),
-          ← Real.inv_rpow (by norm_num), inv_div]
-      rw [div_eq_mul_inv, ← Real.rpow_neg dist_nonneg]
-      calc (C : ℝ) * d ^ δ * dist y ξ ^ (-(2 + δ))
-          ≤ C * d ^ δ * ((8 / 7) ^ (2 + δ) * dist y c ^ (-(2 + δ))) := by
-            rw [← h87]
-            gcongr
-        _ = c₀ * d ^ δ * dist y c ^ (-(2 + δ)) := by rw [hc₀]; ring
+    have hK : ‖K ξ y - K x y‖ ≤ c₀ * d ^ δ * dist y c ^ (-(2 + δ)) :=
+      norm_kernel_sub_le hT hℓ0 hdξ hdx (not_lt.1 hyp)
     calc ‖K ξ y • g y - K x y • g y‖ₑ = ‖K ξ y - K x y‖ₑ * ‖g y‖ₑ := by
           rw [← sub_smul, eNorm_smul]
       _ ≤ ENNReal.ofReal (c₀ * d ^ δ * dist y c ^ (-(2 + δ))) * ‖g y‖ₑ := by
@@ -304,9 +316,141 @@ private theorem exists_enorm_integral_sub_le (hT : HasStandardKernel T K C δ) :
       = c₀ * (4 * Real.pi) * (d ^ δ * (8 * ℓ) ^ (-δ)) := by ring
     _ ≤ c₀ * (4 * Real.pi) := mul_le_of_le_one_right (by positivity) h1
 
+/-- `f 1_{Q*}` splits into `f 1_{P*}` and the part of `f` on `Q* \ P*`. -/
+private theorem cutStar_eq_add (f : Lp ℂ 2 (volume : Measure ℂ)) {p q : DSquare}
+    (h : squareStar p ⊆ squareStar q) :
+    cutStar f q = cutStar f p + cutoffLp f (squareStar q \ squareStar p)
+      (measurableSet_ball.diff measurableSet_ball) := by
+  set g := cutoffLp f (squareStar q \ squareStar p) (measurableSet_ball.diff measurableSet_ball)
+    with hg
+  refine Lp.ext ?_
+  filter_upwards [coeFn_cutoffLp f (s := squareStar q) measurableSet_ball,
+    coeFn_cutoffLp f (s := squareStar p) measurableSet_ball,
+    coeFn_cutoffLp f (s := squareStar q \ squareStar p)
+      (measurableSet_ball.diff measurableSet_ball),
+    Lp.coeFn_add (cutStar f p) g] with y h1 h2 h3 h4
+  rw [h4, Pi.add_apply, h1, h2, hg, h3]
+  by_cases hyp : y ∈ squareStar p
+  · rw [indicator_of_mem (h hyp), indicator_of_mem hyp,
+      indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ h.2 hyp), add_zero]
+  by_cases hyq : y ∈ squareStar q
+  · rw [indicator_of_mem hyq, indicator_of_notMem hyp,
+      indicator_of_mem (show y ∈ squareStar q \ squareStar p from ⟨hyq, hyp⟩), zero_add]
+  · rw [indicator_of_notMem hyq, indicator_of_notMem hyp,
+      indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ hyq h.1), add_zero]
+
+/-- A square which `E` fills at most half has a point outside `E` and outside a small set `B`,
+at which a given a.e. property holds. -/
+private theorem exists_mem_dyadicSquare_notMem (p : DSquare) {E B : Set ℂ}
+    (hE : volume (E ∩ dyadicSquare p) ≤ volume (dyadicSquare p) / 2)
+    (hB : volume B ≤ volume (dyadicSquare p) / 32) {R : ℂ → Prop} (hR : ∀ᵐ x, R x) :
+    ∃ x ∈ dyadicSquare p, x ∉ E ∧ x ∉ B ∧ R x := by
+  by_contra! hcon
+  have hsub : dyadicSquare p ⊆ (E ∩ dyadicSquare p) ∪ B ∪ {x | ¬ R x} := by
+    intro x hx
+    by_cases hxE : x ∈ E
+    · exact .inl (.inl ⟨hxE, hx⟩)
+    by_cases hxB : x ∈ B
+    · exact .inl (.inr hxB)
+    exact .inr (hcon x hx hxE hxB)
+  have hle : volume (dyadicSquare p) ≤
+      volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 32 := by
+    refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
+    rw [ae_iff.1 hR, add_zero]
+    exact (measure_union_le _ _).trans (add_le_add hE hB)
+  refine hle.not_gt ?_
+  calc volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 32
+      < volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 2 := by
+        refine ENNReal.add_lt_add_left
+          (ENNReal.div_ne_top (volume_dyadicSquare_ne_top p) two_ne_zero) ?_
+        rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]
+        exact ENNReal.mul_lt_mul_left (volume_dyadicSquare_pos p).ne'
+          (volume_dyadicSquare_ne_top p) (ENNReal.inv_lt_inv.2 (by norm_num))
+    _ = volume (dyadicSquare p) := ENNReal.add_halves _
+
+/-- The recursion step on one child `P` of `Q`: a.e. on `P`, `|T(f 1_{Q*})|` exceeds
+`|T(f 1_{P*})|` by at most a multiple of `⟨|f|⟩_{Q*}`, if `E` contains the points of `Q` at which
+`|T(f 1_{Q*})|` or the maximal function are large and `E` fills at most half of `P`. -/
+private theorem ae_enorm_le_add_of_child (hT : HasStandardKernel T K C δ) {A B : ℝ≥0}
+    (hA : ∀ (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare),
+      volume {x | A * starAverage f q < ‖T (cutStar f q) x‖ₑ} ≤ volume (dyadicSquare q) / 32)
+    (hB : ∀ (p : DSquare) (g : Lp ℂ 2 (volume : Measure ℂ)),
+      (∀ᵐ y, y ∈ squareStar p → g y = 0) → ∀ (a : ℝ≥0∞),
+      (∀ ρ, 8 * squareSide p ≤ ρ →
+        ∫⁻ y in ball (squareCentre p) ρ, ‖g y‖ₑ ≤ volume (ball (squareCentre p) ρ) * a) →
+      ∀ ξ ∈ dyadicSquare p, ∀ x ∈ dyadicSquare p,
+        ‖(∫ y, K ξ y • g y) - ∫ y, K x y • g y‖ₑ ≤ B * a)
+    {f : Lp ℂ 2 (volume : Measure ℂ)} {p q : DSquare} (hpq : dyadicSquare p ⊆ dyadicSquare q)
+    (hlt : p.1 < q.1) {E : Set ℂ}
+    (hEp : volume (E ∩ dyadicSquare p) ≤ volume (dyadicSquare p) / 2)
+    (hE : ∀ x ∈ dyadicSquare q, x ∉ E → ‖T (cutStar f q) x‖ₑ ≤ A * starAverage f q ∧
+      uncenteredMaximalFunction volume (cutStar f q) x ≤ A * starAverage f q) :
+    ∀ᵐ x, x ∈ dyadicSquare p → ‖T (cutStar f q) x‖ₑ ≤
+      ‖T (cutStar f p) x‖ₑ + (A + A * A + B * A : ℝ≥0) * starAverage f q := by
+  set a := starAverage f q
+  set F := T (cutStar f q) with hF
+  set M := uncenteredMaximalFunction volume (cutStar f q)
+  have hstar := squareStar_subset hpq hlt
+  set g₂ := cutoffLp f (squareStar q \ squareStar p) (measurableSet_ball.diff measurableSet_ball)
+    with hg₂
+  have hFsplit : ∀ᵐ x, F x = T (cutStar f p) x + T g₂ x := by
+    rw [hF, cutStar_eq_add f hstar, map_add]
+    exact Lp.coeFn_add _ _
+  have hg0 : ∀ᵐ y, y ∈ squareStar p → g₂ y = 0 := by
+    filter_upwards [coeFn_cutoffLp f (s := squareStar q \ squareStar p)
+      (measurableSet_ball.diff measurableSet_ball)] with y hy hyp
+    rw [hg₂, hy, indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ h.2 hyp)]
+  have hrep : ∀ᵐ x, x ∈ squareStar p → T g₂ x = ∫ y, K x y • g₂ y :=
+    hT.ae_apply_eq_integral_of_isOpen g₂ isOpen_ball hg0
+  have hgood := hFsplit.and hrep
+  -- a point of `P` outside all the bad sets
+  obtain ⟨x', hx'p, hx'E, hx'bad, hx'split, hx'rep⟩ :=
+    exists_mem_dyadicSquare_notMem p hEp (hA f p) hgood
+  have hx'bad : ‖T (cutStar f p) x'‖ₑ ≤ A * starAverage f p := not_lt.1 hx'bad
+  have hx'q : x' ∈ dyadicSquare q := hpq hx'p
+  obtain ⟨hx'F, hx'M⟩ : ‖F x'‖ₑ ≤ A * a ∧ M x' ≤ A * a := hE x' hx'q hx'E
+  have hx's := dyadicSquare_subset_squareStar p hx'p
+  have hmax : ∀ ρ, 8 * squareSide p ≤ ρ → ∫⁻ y in ball (squareCentre p) ρ, ‖cutStar f q y‖ₑ ≤
+      volume (ball (squareCentre p) ρ) * M x' := fun ρ hρ ↦
+    setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction measure_ball_lt_top.ne
+      (ball_subset_ball hρ hx's)
+  have havg : starAverage f p ≤ M x' := by
+    have h : starAverage f p = ⨍⁻ y in squareStar p, ‖cutStar f q y‖ₑ := by
+      refine setLAverage_congr_fun_ae measurableSet_ball ?_
+      filter_upwards [coeFn_cutoffLp f (s := squareStar q) measurableSet_ball] with y hy hyp
+      rw [hy, indicator_of_mem (hstar hyp)]
+    rw [h]
+    exact setLAverage_le_uncenteredMaximalFunction volume _ hx's
+  have hx'1 : ‖T (cutStar f p) x'‖ₑ ≤ A * (A * a) :=
+    hx'bad.trans (by gcongr; exact havg.trans hx'M)
+  have hx'2 : ‖T g₂ x'‖ₑ ≤ A * a + A * (A * a) := by
+    have h : T g₂ x' = F x' - T (cutStar f p) x' := by rw [hx'split]; ring
+    rw [h]
+    exact eNorm_sub_le.trans (add_le_add hx'F hx'1)
+  have hg₂max : ∀ ρ, 8 * squareSide p ≤ ρ → ∫⁻ y in ball (squareCentre p) ρ, ‖g₂ y‖ₑ ≤
+      volume (ball (squareCentre p) ρ) * M x' := by
+    refine fun ρ hρ ↦ le_trans (lintegral_mono_ae (ae_restrict_of_ae ?_)) (hmax ρ hρ)
+    filter_upwards [coeFn_cutoffLp f (s := squareStar q) measurableSet_ball,
+      coeFn_cutoffLp f (s := squareStar q \ squareStar p)
+        (measurableSet_ball.diff measurableSet_ball)] with y h1 h2
+    rw [h1, hg₂, h2, eNorm_indicator_eq_indicator_eNorm, eNorm_indicator_eq_indicator_eNorm]
+    exact indicator_le_indicator_of_subset sdiff_subset (fun _ ↦ zero_le) y
+  filter_upwards [hgood] with x hx hxp
+  have hxs := dyadicSquare_subset_squareStar p hxp
+  have hosc := hB p g₂ hg0 (M x') hg₂max x hxp x' hx'p
+  rw [← hx.2 hxs, ← hx'rep hx's] at hosc
+  have hx2 : ‖T g₂ x‖ₑ ≤ A * a + A * (A * a) + B * (A * a) := by
+    calc ‖T g₂ x‖ₑ = ‖T g₂ x' + (T g₂ x - T g₂ x')‖ₑ := by rw [add_sub_cancel]
+      _ ≤ ‖T g₂ x'‖ₑ + ‖T g₂ x - T g₂ x'‖ₑ := eNorm_add_le _ _
+      _ ≤ _ := add_le_add hx'2 (hosc.trans (by gcongr))
+  rw [hx.1]
+  refine (eNorm_add_le _ _).trans (add_le_add le_rfl (hx2.trans_eq ?_))
+  push_cast
+  ring
+
 /-- **The recursion step** of the sparse domination: up to a set of squares of total area at most
 half that of `Q`, the function `|T(f 1_{Q*})|` is bounded on `Q` by `C₀ ⟨|f|⟩_{Q*}`. -/
-theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
+private theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
     ∃ C₀ : ℝ≥0, ∀ (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare), ∃ ch : Set DSquare,
       (∀ p ∈ ch, dyadicSquare p ⊆ dyadicSquare q ∧ p.1 < q.1) ∧
       ch.PairwiseDisjoint dyadicSquare ∧
@@ -319,7 +463,7 @@ theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
   obtain ⟨B, hB⟩ := exists_enorm_integral_sub_le hT
   refine ⟨A + A * A + B * A, fun f q ↦ ?_⟩
   set a := starAverage f q
-  set F := T (cutStar f q) with hF
+  set F := T (cutStar f q)
   set M := uncenteredMaximalFunction volume (cutStar f q)
   set E : Set ℂ := dyadicSquare q ∩ ({x | A * a < ‖F x‖ₑ} ∪ {x | A * a < M x})
   have hEm : MeasurableSet E :=
@@ -342,116 +486,12 @@ theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
   · refine (tsum_volume_czSquares_le hEm).trans ((mul_le_mul_right hEvol 8).trans_eq ?_)
     rw [← mul_div_assoc, show (16 : ℝ≥0∞) = 8 * 2 by norm_num,
       ENNReal.mul_div_mul_left _ _ (by norm_num) ENNReal.ofNat_ne_top]
+  have hE (x : ℂ) (hxq : x ∈ dyadicSquare q) (hxE : x ∉ E) : ‖F x‖ₑ ≤ A * a ∧ M x ≤ A * a :=
+    ⟨not_lt.1 fun h ↦ hxE ⟨hxq, .inl h⟩, not_lt.1 fun h ↦ hxE ⟨hxq, .inr h⟩⟩
   have hcubes : ∀ p ∈ czSquares E, ∀ᵐ x, x ∈ dyadicSquare p →
-      ‖F x‖ₑ ≤ ‖T (cutStar f p) x‖ₑ + (A + A * A + B * A : ℝ≥0) * a := by
-    intro p hp
-    obtain ⟨hpq, hlt⟩ := hch p hp
-    have hstar := squareStar_subset hpq hlt
-    set g₂ := cutoff f (squareStar q \ squareStar p) (measurableSet_ball.diff measurableSet_ball)
-      with hg₂
-    have hsplit : cutStar f q = cutStar f p + g₂ := by
-      refine Lp.ext ?_
-      filter_upwards [coeFn_cutoff f (s := squareStar q) measurableSet_ball,
-        coeFn_cutoff f (s := squareStar p) measurableSet_ball,
-        coeFn_cutoff f (s := squareStar q \ squareStar p)
-          (measurableSet_ball.diff measurableSet_ball),
-        Lp.coeFn_add (cutStar f p) g₂] with y h1 h2 h3 h4
-      rw [h4, Pi.add_apply, h1, h2, hg₂, h3]
-      by_cases hyp : y ∈ squareStar p
-      · rw [indicator_of_mem (hstar hyp), indicator_of_mem hyp,
-          indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ h.2 hyp),
-          add_zero]
-      by_cases hyq : y ∈ squareStar q
-      · rw [indicator_of_mem hyq, indicator_of_notMem hyp,
-          indicator_of_mem (show y ∈ squareStar q \ squareStar p from ⟨hyq, hyp⟩), zero_add]
-      · rw [indicator_of_notMem hyq, indicator_of_notMem hyp,
-          indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ hyq h.1),
-          add_zero]
-    have hFsplit : ∀ᵐ x, F x = T (cutStar f p) x + T g₂ x := by
-      rw [hF, hsplit, map_add]
-      exact Lp.coeFn_add _ _
-    have hg0 : ∀ᵐ y, y ∈ squareStar p → g₂ y = 0 := by
-      filter_upwards [coeFn_cutoff f (s := squareStar q \ squareStar p)
-        (measurableSet_ball.diff measurableSet_ball)] with y hy hyp
-      rw [hg₂, hy, indicator_of_notMem (show y ∉ squareStar q \ squareStar p from fun h ↦ h.2 hyp)]
-    have hrep : ∀ᵐ x, x ∈ squareStar p → T g₂ x = ∫ y, K x y • g₂ y :=
-      hT.ae_apply_eq_integral_of_isOpen g₂ isOpen_ball hg0
-    have hgood := hFsplit.and hrep
-    -- a point of `P` outside all the bad sets
-    obtain ⟨x', hx'p, hx'E, hx'bad, hx'split, hx'rep⟩ : ∃ x' ∈ dyadicSquare p, x' ∉ E ∧
-        ‖T (cutStar f p) x'‖ₑ ≤ A * starAverage f p ∧ F x' = T (cutStar f p) x' + T g₂ x' ∧
-        (x' ∈ squareStar p → T g₂ x' = ∫ y, K x' y • g₂ y) := by
-      by_contra! hcon
-      set N : Set ℂ := {x | ¬ (F x = T (cutStar f p) x + T g₂ x ∧
-        (x ∈ squareStar p → T g₂ x = ∫ y, K x y • g₂ y))}
-      have hN : volume N = 0 := ae_iff.1 hgood
-      have hsub : dyadicSquare p ⊆ (E ∩ dyadicSquare p) ∪
-          {x | A * starAverage f p < ‖T (cutStar f p) x‖ₑ} ∪ N := by
-        intro x hx
-        by_cases hxE : x ∈ E
-        · exact .inl (.inl ⟨hxE, hx⟩)
-        by_cases hxb : ‖T (cutStar f p) x‖ₑ ≤ A * starAverage f p
-        swap
-        · exact .inl (.inr (not_le.1 hxb))
-        refine .inr fun h ↦ ?_
-        obtain ⟨hmem, hne⟩ := hcon x hx hxE hxb h.1
-        exact hne (h.2 hmem)
-      have hle : volume (dyadicSquare p) ≤
-          volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 32 := by
-        refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
-        rw [hN, add_zero]
-        exact (measure_union_le _ _).trans
-          (add_le_add (volume_inter_czSquares_le hEm hp) (hA f p).1)
-      refine hle.not_gt ?_
-      calc volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 32
-          < volume (dyadicSquare p) / 2 + volume (dyadicSquare p) / 2 := by
-            refine ENNReal.add_lt_add_left
-              (ENNReal.div_ne_top (volume_dyadicSquare_ne_top p) two_ne_zero) ?_
-            rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]
-            exact ENNReal.mul_lt_mul_left (volume_dyadicSquare_pos p).ne'
-              (volume_dyadicSquare_ne_top p) (ENNReal.inv_lt_inv.2 (by norm_num))
-        _ = volume (dyadicSquare p) := ENNReal.add_halves _
-    have hx'q : x' ∈ dyadicSquare q := hpq hx'p
-    have hx'F : ‖F x'‖ₑ ≤ A * a := not_lt.1 fun h ↦ hx'E ⟨hx'q, .inl h⟩
-    have hx'M : M x' ≤ A * a := not_lt.1 fun h ↦ hx'E ⟨hx'q, .inr h⟩
-    have hx's := dyadicSquare_subset_squareStar p hx'p
-    have hmax : ∀ ρ, 8 * squareSide p ≤ ρ → ∫⁻ y in ball (squareCentre p) ρ, ‖cutStar f q y‖ₑ ≤
-        volume (ball (squareCentre p) ρ) * M x' := fun ρ hρ ↦
-      setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction measure_ball_lt_top.ne
-        (ball_subset_ball hρ hx's)
-    have havg : starAverage f p ≤ M x' := by
-      have h : starAverage f p = ⨍⁻ y in squareStar p, ‖cutStar f q y‖ₑ := by
-        refine setLAverage_congr_fun_ae measurableSet_ball ?_
-        filter_upwards [coeFn_cutoff f (s := squareStar q) measurableSet_ball] with y hy hyp
-        rw [hy, indicator_of_mem (hstar hyp)]
-      rw [h]
-      exact setLAverage_le_uncenteredMaximalFunction volume _ hx's
-    have hx'1 : ‖T (cutStar f p) x'‖ₑ ≤ A * (A * a) :=
-      hx'bad.trans (by gcongr; exact havg.trans hx'M)
-    have hx'2 : ‖T g₂ x'‖ₑ ≤ A * a + A * (A * a) := by
-      have h : T g₂ x' = F x' - T (cutStar f p) x' := by rw [hx'split]; ring
-      rw [h]
-      exact eNorm_sub_le.trans (add_le_add hx'F hx'1)
-    have hg₂max : ∀ ρ, 8 * squareSide p ≤ ρ → ∫⁻ y in ball (squareCentre p) ρ, ‖g₂ y‖ₑ ≤
-        volume (ball (squareCentre p) ρ) * M x' := by
-      refine fun ρ hρ ↦ le_trans (lintegral_mono_ae (ae_restrict_of_ae ?_)) (hmax ρ hρ)
-      filter_upwards [coeFn_cutoff f (s := squareStar q) measurableSet_ball,
-        coeFn_cutoff f (s := squareStar q \ squareStar p)
-          (measurableSet_ball.diff measurableSet_ball)] with y h1 h2
-      rw [h1, hg₂, h2, eNorm_indicator_eq_indicator_eNorm, eNorm_indicator_eq_indicator_eNorm]
-      exact indicator_le_indicator_of_subset sdiff_subset (fun _ ↦ zero_le) y
-    filter_upwards [hgood] with x hx hxp
-    have hxs := dyadicSquare_subset_squareStar p hxp
-    have hosc := hB p g₂ hg0 (M x') hg₂max x hxp x' hx'p
-    rw [← hx.2 hxs, ← hx'rep hx's] at hosc
-    have hx2 : ‖T g₂ x‖ₑ ≤ A * a + A * (A * a) + B * (A * a) := by
-      calc ‖T g₂ x‖ₑ = ‖T g₂ x' + (T g₂ x - T g₂ x')‖ₑ := by rw [add_sub_cancel]
-        _ ≤ ‖T g₂ x'‖ₑ + ‖T g₂ x - T g₂ x'‖ₑ := eNorm_add_le _ _
-        _ ≤ _ := add_le_add hx'2 (hosc.trans (by gcongr))
-    rw [hx.1]
-    refine (eNorm_add_le _ _).trans (add_le_add le_rfl (hx2.trans_eq ?_))
-    push_cast
-    ring
+      ‖F x‖ₑ ≤ ‖T (cutStar f p) x‖ₑ + (A + A * A + B * A : ℝ≥0) * a := fun p hp ↦
+    ae_enorm_le_add_of_child hT (fun f q ↦ (hA f q).1) hB (hch p hp).1 (hch p hp).2
+      (volume_inter_czSquares_le hEm hp) hE
   have hall : ∀ᵐ x, ∀ p ∈ czSquares E, x ∈ dyadicSquare p →
       ‖F x‖ₑ ≤ ‖T (cutStar f p) x‖ₑ + (A + A * A + B * A : ℝ≥0) * a :=
     (ae_ball_iff (Set.to_countable _)).2 hcubes
@@ -460,9 +500,189 @@ theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
   have hxE : x ∉ E := fun h ↦ by
     obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hcov h)
     exact hnot p hp hxp
-  refine (not_lt.1 fun h ↦ hxE ⟨hxq, .inl h⟩ : ‖F x‖ₑ ≤ A * a).trans ?_
+  refine (hE x hxq hxE).1.trans ?_
   gcongr
   exact le_self_add.trans le_self_add
+
+/-- The squares of the `k`-th generation: the children, according to `ch`, of the squares of the
+generation before, starting from `q`. -/
+private def generation (ch : DSquare → Set DSquare) (q : DSquare) : ℕ → Set DSquare
+  | 0 => {q}
+  | k + 1 => ⋃ p ∈ generation ch q k, ch p
+
+section Generation
+
+variable {ch : DSquare → Set DSquare} {q : DSquare}
+  (hch : ∀ p, ∀ r ∈ ch p, dyadicSquare r ⊆ dyadicSquare p)
+  (hdisj : ∀ p, (ch p).PairwiseDisjoint dyadicSquare)
+
+include hch hdisj in
+private theorem pairwiseDisjoint_generation (k : ℕ) :
+    (generation ch q k).PairwiseDisjoint dyadicSquare := by
+  induction k with
+  | zero => exact pairwiseDisjoint_singleton _ _
+  | succ k ih =>
+    intro p hp p' hp' hne
+    obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
+    obtain ⟨r', hr', hpr'⟩ := mem_iUnion₂.1 hp'
+    rcases eq_or_ne r r' with rfl | hrr
+    · exact hdisj r hpr hpr' hne
+    · exact (ih hr hr' hrr).mono (hch r p hpr) (hch r' p' hpr')
+
+include hch in
+private theorem antitone_biUnion_generation :
+    Antitone fun k ↦ ⋃ p ∈ generation ch q k, dyadicSquare p := by
+  refine antitone_nat_of_succ_le fun k x hx ↦ ?_
+  obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hx
+  obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
+  exact mem_biUnion hr (hch r p hpr hxp)
+
+variable (hsum : ∀ p, ∑' r : ch p, volume (dyadicSquare r) ≤ volume (dyadicSquare p) / 2)
+
+include hch hdisj hsum in
+/-- The part of a square covered by the next generation is covered by its children, so it has at
+most half of the area. -/
+private theorem volume_inter_biUnion_generation_le {k : ℕ} {p : DSquare}
+    (hp : p ∈ generation ch q k) :
+    volume (dyadicSquare p ∩ ⋃ r ∈ generation ch q (k + 1), dyadicSquare r) ≤
+      volume (dyadicSquare p) / 2 := by
+  have hsub : dyadicSquare p ∩ ⋃ r ∈ generation ch q (k + 1), dyadicSquare r ⊆
+      ⋃ r ∈ ch p, dyadicSquare r := by
+    rintro x ⟨hxp, hxU⟩
+    obtain ⟨r, hr, hxr⟩ := mem_iUnion₂.1 hxU
+    obtain ⟨p', hp', hrp'⟩ := mem_iUnion₂.1 hr
+    rcases eq_or_ne p p' with rfl | hne
+    · exact mem_biUnion hrp' hxr
+    · exact (disjoint_left.1 (pairwiseDisjoint_generation hch hdisj k hp hp' hne) hxp
+        (hch p' r hrp' hxr)).elim
+  exact (measure_mono hsub).trans
+    ((measure_biUnion_le _ (Set.to_countable _) _).trans (hsum p))
+
+include hch hdisj hsum in
+/-- The areas of the generations decay geometrically, so a.e. point lies outside one of them. -/
+private theorem ae_exists_notMem_biUnion_generation :
+    ∀ᵐ x, ∃ n, x ∉ ⋃ p ∈ generation ch q n, dyadicSquare p := by
+  set U : ℕ → Set ℂ := fun k ↦ ⋃ p ∈ generation ch q k, dyadicSquare p with hU
+  have hUvol (k : ℕ) : volume (U k) ≤ 2⁻¹ ^ k * volume (dyadicSquare q) := by
+    induction k with
+    | zero => simp [hU, generation]
+    | succ k ih =>
+      have hsub : U (k + 1) ⊆ ⋃ p ∈ generation ch q k, dyadicSquare p ∩ U (k + 1) := by
+        intro x hx
+        obtain ⟨p, hp, hxp⟩ :=
+          mem_iUnion₂.1 (antitone_biUnion_generation hch (Nat.le_succ k) hx)
+        exact mem_biUnion hp ⟨hxp, hx⟩
+      calc volume (U (k + 1))
+          ≤ ∑' p : generation ch q k, volume (dyadicSquare p ∩ U (k + 1)) :=
+            (measure_mono hsub).trans (measure_biUnion_le _ (Set.to_countable _) _)
+        _ ≤ ∑' p : generation ch q k, 2⁻¹ * volume (dyadicSquare p) := by
+            refine tsum_le_tsum fun p ↦
+              (volume_inter_biUnion_generation_le hch hdisj hsum p.property).trans_eq ?_
+            rw [ENNReal.div_eq_inv_mul]
+        _ = 2⁻¹ * volume (U k) := by
+            rw [ENNReal.tsum_mul_left, hU, measure_biUnion (Set.to_countable _)
+              (pairwiseDisjoint_generation hch hdisj k) fun p _ ↦ measurableSet_dyadicSquare p]
+        _ ≤ 2⁻¹ * (2⁻¹ ^ k * volume (dyadicSquare q)) := by gcongr
+        _ = 2⁻¹ ^ (k + 1) * volume (dyadicSquare q) := by rw [pow_succ']; ring
+  have h0 : volume (⋂ n, U n) = 0 := by
+    have hlim : Filter.Tendsto (fun k : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ k * volume (dyadicSquare q))
+        Filter.atTop (nhds 0) := by
+      have h := ENNReal.Tendsto.mul_const (b := volume (dyadicSquare q))
+        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+          (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2)))
+        (.inr (volume_dyadicSquare_ne_top q))
+      rwa [zero_mul] at h
+    exact nonpos_iff_eq_zero.1 (ge_of_tendsto' hlim fun k ↦
+      (measure_mono (iInter_subset _ k)).trans (hUvol k))
+  filter_upwards [compl_mem_ae_iff.2 h0] with x hx
+  simpa only [mem_compl_iff, mem_iInter, not_forall] using hx
+
+include hch hdisj in
+/-- The squares of all the generations, each minus the union of the next generation, are
+pairwise disjoint. -/
+private theorem pairwiseDisjoint_sdiff_generation :
+    {i : ℕ × DSquare | i.2 ∈ generation ch q i.1}.PairwiseDisjoint
+      fun i ↦ dyadicSquare i.2 \ ⋃ p ∈ generation ch q (i.1 + 1), dyadicSquare p := by
+  have key : ∀ k p k' p', p' ∈ generation ch q k' → k < k' →
+      Disjoint (dyadicSquare p \ ⋃ r ∈ generation ch q (k + 1), dyadicSquare r)
+        (dyadicSquare p' \ ⋃ r ∈ generation ch q (k' + 1), dyadicSquare r) := by
+    intro k p k' p' hp' hlt
+    refine disjoint_left.2 fun x hx hx' ↦
+      hx.2 (antitone_biUnion_generation hch (Nat.succ_le_of_lt hlt) ?_)
+    exact mem_biUnion hp' hx'.1
+  rintro ⟨k, p⟩ hp ⟨k', p'⟩ hp' hne
+  rcases lt_trichotomy k k' with hlt | rfl | hlt
+  · exact key k p k' p' hp' hlt
+  · exact (pairwiseDisjoint_generation hch hdisj k hp hp' fun h ↦ hne (Prod.ext rfl h)).mono
+      sdiff_subset sdiff_subset
+  · exact (key k' p' k p hp hlt).symm
+
+include hch hdisj in
+/-- The iteration of the recursion step at one point: if `F p ≤ F r + c a p` on the children and
+`F p ≤ c a p` outside them, then `F q` is bounded by the sparse sum of `a`. -/
+private theorem le_mul_tsum_generation {F a : DSquare → ℝ≥0∞} {c : ℝ≥0∞} {x : ℂ}
+    (hchild : ∀ p, x ∈ dyadicSquare p → ∀ r ∈ ch p, x ∈ dyadicSquare r → F p ≤ F r + c * a p)
+    (hrest : ∀ p, x ∈ dyadicSquare p → (∀ r ∈ ch p, x ∉ dyadicSquare r) → F p ≤ c * a p)
+    (hxq : x ∈ dyadicSquare q) {n : ℕ} (hn : x ∉ ⋃ p ∈ generation ch q n, dyadicSquare p) :
+    F q ≤ c * ∑' i : {i : ℕ × DSquare | i.2 ∈ generation ch q i.1},
+      (dyadicSquare i.val.2).indicator (fun _ ↦ a i.val.2) x := by
+  set G := generation ch q
+  -- the contribution of a generation
+  set A : ℕ → ℝ≥0∞ := fun k ↦ ∑' p : G k, (dyadicSquare p).indicator (fun _ ↦ a p) x
+  set R : ℕ → ℝ≥0∞ := fun k ↦ ∑' p : G k, (dyadicSquare p).indicator (fun _ ↦ F p) x
+  have hstepR (k : ℕ) : R k ≤ c * A k + R (k + 1) := by
+    by_cases hxU : x ∈ ⋃ p ∈ G k, dyadicSquare p
+    swap
+    · refine le_of_eq_of_le (tsum_eq_zero_iff.2 fun p ↦ ?_) zero_le
+      exact indicator_of_notMem (fun h ↦ hxU (mem_biUnion p.property h)) _
+    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxU
+    have hRk : R k = F p := by
+      refine (tsum_eq_single (⟨p, hp⟩ : G k) fun p' hp' ↦ ?_).trans (indicator_of_mem hxp _)
+      refine indicator_of_notMem (fun h ↦ ?_) _
+      exact disjoint_left.1 (pairwiseDisjoint_generation hch hdisj k p'.property hp
+        fun e ↦ hp' (Subtype.ext e)) h hxp
+    have hAk : a p ≤ A k := by
+      refine le_of_eq_of_le ?_ (le_tsum
+        (fun p : G k ↦ (dyadicSquare p).indicator (fun _ ↦ a p) x) ⟨p, hp⟩)
+      exact (indicator_of_mem (f := fun _ ↦ a p) hxp).symm
+    rw [hRk]
+    by_cases hc : ∃ r ∈ ch p, x ∈ dyadicSquare r
+    · obtain ⟨r, hr, hxr⟩ := hc
+      have hr' : r ∈ G (k + 1) := mem_biUnion hp hr
+      have hRr : F r ≤ R (k + 1) := by
+        refine le_of_eq_of_le ?_ (le_tsum
+          (fun p : G (k + 1) ↦ (dyadicSquare p).indicator (fun _ ↦ F p) x) ⟨r, hr'⟩)
+        exact (indicator_of_mem (f := fun _ ↦ F r) hxr).symm
+      refine (hchild p hxp r hr hxr).trans ?_
+      rw [add_comm]
+      exact add_le_add (mul_le_mul_right hAk _) hRr
+    · push Not at hc
+      exact (hrest p hxp hc).trans ((mul_le_mul_right hAk _).trans le_self_add)
+  have hiter (m : ℕ) : F q ≤ c * ∑ k ∈ Finset.range m, A k + R m := by
+    induction m with
+    | zero =>
+      have h0 : R 0 = F q := by
+        have hq : q ∈ G 0 := mem_singleton q
+        refine (tsum_eq_single (⟨q, hq⟩ : G 0) fun p hp ↦ ?_).trans (indicator_of_mem hxq _)
+        exact (hp (Subtype.ext p.property)).elim
+      simp [h0]
+    | succ m ih =>
+      refine ih.trans ((add_le_add le_rfl (hstepR m)).trans_eq ?_)
+      rw [Finset.sum_range_succ, mul_add, add_assoc]
+  have hRn : R n = 0 :=
+    tsum_eq_zero_iff.2 fun p ↦
+      indicator_of_notMem (fun h ↦ hn (mem_biUnion p.property h)) _
+  refine (hiter n).trans ?_
+  rw [hRn, add_zero]
+  gcongr
+  refine (sum_le_tsum _).trans_eq ?_
+  refine Eq.trans ?_ ((Equiv.subtypeProdEquivSigmaSubtype fun k p ↦ p ∈ G k).symm.tsum_eq
+    fun i : {i : ℕ × DSquare // i.2 ∈ G i.1} ↦
+      (dyadicSquare i.val.2).indicator (fun _ ↦ a i.val.2) x)
+  exact (tsum_sigma' fun c : (k : ℕ) × G k ↦
+    (dyadicSquare c.2.val).indicator (fun _ ↦ a c.2.val) x).symm
+
+end Generation
 
 /-- **Sparse domination.** On a square `Q` the function `|T(f 1_{Q*})|` is bounded by
 `C₀ ∑ ⟨|f|⟩_{P*} 1_P`, the sum being over a family of squares `P` which have pairwise disjoint
@@ -477,94 +697,19 @@ theorem exists_sparse_bound (hT : HasStandardKernel T K C δ) :
   obtain ⟨C₀, hstep⟩ := exists_sparse_step hT
   refine ⟨C₀, fun f q ↦ ?_⟩
   choose ch hch hdisj hsum hae using hstep f
-  -- the generations of squares, and their unions
-  set G : ℕ → Set DSquare := fun k ↦ Nat.rec {q} (fun _ s ↦ ⋃ p ∈ s, ch p) k with hG
-  have hG0 : G 0 = {q} := rfl
-  have hGs (k : ℕ) : G (k + 1) = ⋃ p ∈ G k, ch p := rfl
-  clear_value G
-  set U : ℕ → Set ℂ := fun k ↦ ⋃ p ∈ G k, dyadicSquare p with hU
+  have hsub (p : DSquare) : ∀ r ∈ ch p, dyadicSquare r ⊆ dyadicSquare p :=
+    fun r hr ↦ (hch p r hr).1
+  set U : ℕ → Set ℂ := fun k ↦ ⋃ p ∈ generation ch q k, dyadicSquare p
   have hUm (k : ℕ) : MeasurableSet (U k) :=
     .biUnion (Set.to_countable _) fun p _ ↦ measurableSet_dyadicSquare p
-  have hGd (k : ℕ) : (G k).PairwiseDisjoint dyadicSquare := by
-    induction k with
-    | zero =>
-      rw [hG0]
-      exact pairwiseDisjoint_singleton _ _
-    | succ k ih =>
-      rw [hGs]
-      intro p hp p' hp' hne
-      obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
-      obtain ⟨r', hr', hpr'⟩ := mem_iUnion₂.1 hp'
-      rcases eq_or_ne r r' with rfl | hrr
-      · exact hdisj r hpr hpr' hne
-      · exact (ih hr hr' hrr).mono (hch r p hpr).1 (hch r' p' hpr').1
-  have hUanti : Antitone U := by
-    refine antitone_nat_of_succ_le fun k x hx ↦ ?_
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hx
-    rw [hGs] at hp
-    obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
-    exact mem_biUnion hr ((hch r p hpr).1 hxp)
-  -- the part of a square covered by the next generation is covered by its children
-  have hinter (k : ℕ) (p : DSquare) (hp : p ∈ G k) :
-      volume (dyadicSquare p ∩ U (k + 1)) ≤ volume (dyadicSquare p) / 2 := by
-    have hsub : dyadicSquare p ∩ U (k + 1) ⊆ ⋃ r ∈ ch p, dyadicSquare r := by
-      rintro x ⟨hxp, hxU⟩
-      obtain ⟨r, hr, hxr⟩ := mem_iUnion₂.1 hxU
-      rw [hGs] at hr
-      obtain ⟨p', hp', hrp'⟩ := mem_iUnion₂.1 hr
-      rcases eq_or_ne p p' with rfl | hne
-      · exact mem_biUnion hrp' hxr
-      · exact (disjoint_left.1 (hGd k hp hp' hne) hxp ((hch p' r hrp').1 hxr)).elim
-    exact (measure_mono hsub).trans
-      ((measure_biUnion_le _ (Set.to_countable _) _).trans (hsum p))
-  have hUvol (k : ℕ) : volume (U k) ≤ 2⁻¹ ^ k * volume (dyadicSquare q) := by
-    induction k with
-    | zero => simp [hU, hG0]
-    | succ k ih =>
-      have hsub : U (k + 1) ⊆ ⋃ p ∈ G k, dyadicSquare p ∩ U (k + 1) := fun x hx ↦ by
-        obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hUanti (Nat.le_succ k) hx)
-        exact mem_biUnion hp ⟨hxp, hx⟩
-      calc volume (U (k + 1))
-          ≤ ∑' p : G k, volume (dyadicSquare p ∩ U (k + 1)) :=
-            (measure_mono hsub).trans (measure_biUnion_le _ (Set.to_countable _) _)
-        _ ≤ ∑' p : G k, 2⁻¹ * volume (dyadicSquare p) := by
-            refine tsum_le_tsum fun p ↦ (hinter k p p.property).trans_eq ?_
-            rw [ENNReal.div_eq_inv_mul]
-        _ = 2⁻¹ * volume (U k) := by
-            rw [ENNReal.tsum_mul_left, hU,
-              measure_biUnion (Set.to_countable _) (hGd k) fun p _ ↦ measurableSet_dyadicSquare p]
-        _ ≤ 2⁻¹ * (2⁻¹ ^ k * volume (dyadicSquare q)) := by gcongr
-        _ = 2⁻¹ ^ (k + 1) * volume (dyadicSquare q) := by rw [pow_succ']; ring
-  have hnull : ∀ᵐ x, ∃ n, x ∉ U n := by
-    have h0 : volume (⋂ n, U n) = 0 := by
-      have hlim : Filter.Tendsto (fun k : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ k * volume (dyadicSquare q))
-          Filter.atTop (nhds 0) := by
-        have h := ENNReal.Tendsto.mul_const (b := volume (dyadicSquare q))
-          (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-            (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2)))
-          (.inr (volume_dyadicSquare_ne_top q))
-        rwa [zero_mul] at h
-      exact nonpos_iff_eq_zero.1 (ge_of_tendsto' hlim fun k ↦
-        (measure_mono (iInter_subset _ k)).trans (hUvol k))
-    filter_upwards [compl_mem_ae_iff.2 h0] with x hx
-    simpa using hx
-  refine ⟨{i | i.2 ∈ G i.1}, fun i ↦ dyadicSquare i.2 \ U (i.1 + 1),
-    fun i ↦ (measurableSet_dyadicSquare _).diff (hUm _), fun i ↦ sdiff_subset, ?_, ?_, ?_⟩
-  · have key : ∀ k p k' p', p ∈ G k → p' ∈ G k' → k < k' →
-        Disjoint (dyadicSquare p \ U (k + 1)) (dyadicSquare p' \ U (k' + 1)) := by
-      intro k p k' p' _ hp' hlt
-      refine disjoint_left.2 fun x hx hx' ↦ hx.2 (hUanti (Nat.succ_le_of_lt hlt) ?_)
-      exact mem_biUnion hp' hx'.1
-    rintro ⟨k, p⟩ hp ⟨k', p'⟩ hp' hne
-    rcases lt_trichotomy k k' with hlt | rfl | hlt
-    · exact key k p k' p' hp hp' hlt
-    · exact (hGd k hp hp' fun h ↦ hne (Prod.ext rfl h)).mono sdiff_subset sdiff_subset
-    · exact (key k' p' k p hp' hp hlt).symm
+  refine ⟨{i | i.2 ∈ generation ch q i.1}, fun i ↦ dyadicSquare i.2 \ U (i.1 + 1),
+    fun i ↦ (measurableSet_dyadicSquare _).diff (hUm _), fun i ↦ sdiff_subset,
+    pairwiseDisjoint_sdiff_generation hsub hdisj, ?_, ?_⟩
   · rintro ⟨k, p⟩ hp
     set V := volume (dyadicSquare p)
     have h1 : V ≤ V / 2 + volume (dyadicSquare p \ U (k + 1)) := by
       refine (measure_le_inter_add_sdiff volume (dyadicSquare p) (U (k + 1))).trans ?_
-      exact add_le_add (hinter k p hp) le_rfl
+      exact add_le_add (volume_inter_biUnion_generation_le hsub hdisj hsum hp) le_rfl
     have h2 : V / 2 ≤ volume (dyadicSquare p \ U (k + 1)) := by
       refine (ENNReal.add_le_add_iff_left
         (ENNReal.div_ne_top (volume_dyadicSquare_ne_top p) two_ne_zero)).1 ?_
@@ -578,65 +723,9 @@ theorem exists_sparse_bound (hT : HasStandardKernel T K C δ) :
         ‖T (cutStar f p) x‖ₑ ≤ ‖T (cutStar f r) x‖ₑ + C₀ * starAverage f p) ∧
       ((∀ r ∈ ch p, x ∉ dyadicSquare r) → ‖T (cutStar f p) x‖ₑ ≤ C₀ * starAverage f p) :=
     ae_all_iff.2 hae
-  filter_upwards [hall, hnull] with x hx ⟨n, hn⟩ hxq
-  -- the contribution of a generation
-  set A : ℕ → ℝ≥0∞ := fun k ↦
-    ∑' p : G k, (dyadicSquare p).indicator (fun _ ↦ starAverage f p) x
-  set R : ℕ → ℝ≥0∞ := fun k ↦
-    ∑' p : G k, (dyadicSquare p).indicator (fun y ↦ ‖T (cutStar f p) y‖ₑ) x
-  have hstepR (k : ℕ) : R k ≤ C₀ * A k + R (k + 1) := by
-    by_cases hxU : x ∈ U k
-    swap
-    · refine le_of_eq_of_le (tsum_eq_zero_iff.2 fun p ↦ ?_) zero_le
-      exact indicator_of_notMem (fun h ↦ hxU (mem_biUnion p.property h)) _
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxU
-    have hRk : R k = ‖T (cutStar f p) x‖ₑ := by
-      refine (tsum_eq_single (⟨p, hp⟩ : G k) fun p' hp' ↦ ?_).trans (indicator_of_mem hxp _)
-      refine indicator_of_notMem (fun h ↦ ?_) _
-      exact disjoint_left.1 (hGd k p'.property hp fun e ↦ hp' (Subtype.ext e)) h hxp
-    have hAk : starAverage f p ≤ A k := by
-      refine le_of_eq_of_le ?_ (le_tsum
-        (fun p : G k ↦ (dyadicSquare p).indicator (fun _ ↦ starAverage f p) x)
-        ⟨p, hp⟩)
-      exact (indicator_of_mem (f := fun _ ↦ starAverage f p) hxp).symm
-    rw [hRk]
-    by_cases hc : ∃ r ∈ ch p, x ∈ dyadicSquare r
-    · obtain ⟨r, hr, hxr⟩ := hc
-      have hr' : r ∈ G (k + 1) := by
-        rw [hGs]
-        exact mem_biUnion hp hr
-      have hRr : ‖T (cutStar f r) x‖ₑ ≤ R (k + 1) := by
-        refine le_of_eq_of_le ?_ (le_tsum (fun p : G (k + 1) ↦
-          (dyadicSquare p).indicator (fun y ↦ ‖T (cutStar f p) y‖ₑ) x)
-          ⟨r, hr'⟩)
-        exact (indicator_of_mem (f := fun y ↦ ‖T (cutStar f r) y‖ₑ) hxr).symm
-      refine ((hx p hxp).1 r hr hxr).trans ?_
-      rw [add_comm]
-      exact add_le_add (mul_le_mul_right hAk _) hRr
-    · push Not at hc
-      exact ((hx p hxp).2 hc).trans ((mul_le_mul_right hAk _).trans le_self_add)
-  have hiter (m : ℕ) : ‖T (cutStar f q) x‖ₑ ≤ C₀ * ∑ k ∈ Finset.range m, A k + R m := by
-    induction m with
-    | zero =>
-      have h0 : R 0 = ‖T (cutStar f q) x‖ₑ := by
-        have hq : q ∈ G 0 := by simp [hG0]
-        refine (tsum_eq_single (⟨q, hq⟩ : G 0) fun p hp ↦ ?_).trans (indicator_of_mem hxq _)
-        have h : (p : DSquare) ∈ ({q} : Set DSquare) := hG0 ▸ p.property
-        exact (hp (Subtype.ext h)).elim
-      simp [h0]
-    | succ m ih =>
-      refine ih.trans ((add_le_add le_rfl (hstepR m)).trans_eq ?_)
-      rw [Finset.sum_range_succ, mul_add, add_assoc]
-  have hRn : R n = 0 :=
-    tsum_eq_zero_iff.2 fun p ↦ indicator_of_notMem (fun h ↦ hn (mem_biUnion p.property h)) _
-  refine (hiter n).trans ?_
-  rw [hRn, add_zero]
-  gcongr
-  refine (sum_le_tsum _).trans_eq ?_
-  refine Eq.trans ?_ ((Equiv.subtypeProdEquivSigmaSubtype fun k p ↦ p ∈ G k).symm.tsum_eq
-    fun i : {i : ℕ × DSquare // i.2 ∈ G i.1} ↦
-      (dyadicSquare i.val.2).indicator (fun _ ↦ starAverage f i.val.2) x)
-  exact (tsum_sigma' fun c : (k : ℕ) × G k ↦
-    (dyadicSquare c.2.val).indicator (fun _ ↦ starAverage f c.2.val) x).symm
+  filter_upwards [hall, ae_exists_notMem_biUnion_generation (q := q) hsub hdisj hsum]
+    with x hx ⟨n, hn⟩ hxq
+  exact le_mul_tsum_generation hsub hdisj (F := fun p ↦ ‖T (cutStar f p) x‖ₑ)
+    (a := starAverage f) (fun p hp ↦ (hx p hp).1) (fun p hp ↦ (hx p hp).2) hxq hn
 
 end FockTraces
