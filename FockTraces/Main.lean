@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.DiscreteBeurling
+public import FockTraces.Muckenhoupt
 public import FockTraces.Necessity
 public import FockTraces.Representation.PrincipalValue
 public import FockTraces.Sufficiency

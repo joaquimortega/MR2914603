@@ -206,7 +206,7 @@ private theorem ApWeight.setLIntegral_compl_ball_dual_ne_top {p q : ℝ} {W : �
 /-- The points of the disc `D^{δ/4}(λ)`, `λ ≠ b`, are away from `b`, and their distance to `b` is
 at most twice that of `λ`. -/
 private theorem le_norm_sub_of_mem_rhoBall {μ : Measure ℂ} {Λ : Set ℂ} {δ : ℝ}
-    (hρ : ∀ z, 0 < massRadius μ z) (hδ : 0 < δ)
+    (hδ : 0 < δ)
     (hsep : IsRhoSeparatedWith μ δ Λ) {b l z : ℂ} (hb : b ∈ Λ) (hl : l ∈ Λ \ {b})
     (hz : z ∈ rhoBall μ l (δ / 2 / 2)) :
     δ / 2 * massRadius μ b ≤ ‖z - b‖ ∧ ‖z - b‖ ≤ 2 * ‖b - l‖ := by
@@ -305,7 +305,7 @@ private theorem tsum_massRadius_div_sq_rpow_ne_top {μ : Measure ℂ} {Cd : ℝ�
   -- the discs `D^{δ₁}(λ)`
   have hgeom (l : ℂ) (hl : l ∈ Λ \ {b}) (z : ℂ) (hz : z ∈ rhoBall μ l δ₁) :
       r₀ ≤ ‖z - b‖ ∧ ‖z - b‖ ≤ 2 * ‖b - l‖ :=
-    le_norm_sub_of_mem_rhoBall hρ hδ₀ hsep₀ hb hl hz
+    le_norm_sub_of_mem_rhoBall hδ₀ hsep₀ hb hl hz
   set K : ℝ := 2 ^ |q - 2| * 2 ^ (2 * q) / (Real.pi * δ₁ ^ 2)
   have hterm (l : ℂ) (hl : l ∈ Λ \ {b}) :
       ENNReal.ofReal ((massRadius μ l / ‖b - l‖ ^ 2) ^ q) ≤

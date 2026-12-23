@@ -320,30 +320,6 @@ end
 end
 
 run_cmd do
-  let source := `FockTraces.Lattice
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
-
-open scoped ENNReal NNReal
-
-@[expose] public noncomputable section
-
-namespace FockTraces
-
-/-- The cell `Q_λ = {z : d_φ(z, Λ) = d_φ(z, λ)}`. -/
-def cell (μ : Measure ℂ) (Λ : Set ℂ) (b : ℂ) : Set ℂ := {z | phiInfDist μ z Λ = phiDist μ z b}
-
-end FockTraces
-
-end
-
-end
-
-run_cmd do
   let source := `MarcoMassanedaOrtega.Examples
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -374,6 +350,30 @@ def rpowDensity (β : ℝ) : Measure ℂ :=
   volume.withDensity fun z ↦ ENNReal.ofReal (β ^ 2 * ‖z‖ ^ (β - 2))
 
 end MMO
+
+end
+
+end
+
+run_cmd do
+  let source := `FockTraces.Lattice
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- The cell `Q_λ = {z : d_φ(z, Λ) = d_φ(z, λ)}`. -/
+def cell (μ : Measure ℂ) (Λ : Set ℂ) (b : ℂ) : Set ℂ := {z | phiInfDist μ z Λ = phiDist μ z b}
+
+end FockTraces
 
 end
 
@@ -472,7 +472,7 @@ end
 end
 
 run_cmd do
-  let source := `FockTraces.Lattice
+  let source := `FockTraces.DiscreteBeurling
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -486,32 +486,17 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
-/-- **Lemma 3.** The inequality `ρ(z)/ρ(ζ) ≲ (|z - ζ|/ρ(ζ))^{1-t}`, `ζ ∉ D(z)`, holds for some
-`t ∈ (0, 1)` that depends only on the doubling constant.  (The constant in the inequality may be
-taken uniform too, see `MMO.lemma2`; `IsLemma3Exponent` does not record it.) -/
-theorem exists_isLemma3Exponent (Cd : ℝ≥0) :
-    ∃ t : ℝ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → IsLemma3Exponent μ t := by
-  sorry
-
-/-- `∑_{λ ≠ 0} |λ|^{-α} < ∞` for `α > 2 + 2η`, with `η` as in (2) (Section 2.3). -/
-theorem exists_summable_norm_rpow_neg {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) :
-    ∃ η : ℝ, 0 < η ∧ ∀ Λ : Set ℂ, IsRhoSeparated μ Λ → ∀ α : ℝ, 2 + 2 * η < α →
-      Summable fun l : ↥(Λ \ {0}) ↦ ‖(l : ℂ)‖ ^ (-α) := by
-  sorry
-
-/-- The properties of the cells `Q_λ` of a multiplier (Section 2.3): they cover the plane, they are
-closed, `D^{δ₁}(λ) ⊆ Q_λ ⊆ D^{R₁}(λ)`, the discs `D^{δ₁}(λ)` are pairwise disjoint, the estimate
-(7) `∫_{Q_λ} ρ⁻² dm ≲ 1` holds, and `|λ - λ'| ≲ |z - λ|` for `z ∈ Q_{λ'}`, `λ ≠ λ'`. -/
-theorem IsMultiplier.exists_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) :
-    (⋃ b ∈ zeroSet g, cell μ (zeroSet g) b) = univ ∧
-    (∀ b, IsClosed (cell μ (zeroSet g) b)) ∧
-    ∃ δ₁ R₁ C : ℝ, 0 < δ₁ ∧ 0 < R₁ ∧ 0 < C ∧
-      (zeroSet g).PairwiseDisjoint (fun b ↦ rhoBall μ b δ₁) ∧
-      ∀ b ∈ zeroSet g,
-        rhoBall μ b δ₁ ⊆ cell μ (zeroSet g) b ∧ cell μ (zeroSet g) b ⊆ rhoBall μ b R₁ ∧
-        sigmaMeasure μ (cell μ (zeroSet g) b) ≤ ENNReal.ofReal C ∧
-        ∀ z ∈ cell μ (zeroSet g) b, ∀ l ∈ zeroSet g, l ≠ b → dist l b ≤ C * dist z l := by
+/-- **Theorem 15.** Let `1 < p < ∞` and let `ρ^{p-2}` be an `A_p` weight.  For `d ∈ ℓ^p(ρ⁻¹)` the
+sums (18) converge absolutely, and `d ↦ (B_{λ'}(d))_{λ'}` is bounded from `ℓ^p(ρ⁻¹)` to `ℓ^p(ρ)`.
+For `p > 2` the paper assumes in addition that `t > 1/2`; this hypothesis is not needed. -/
+theorem theorem15 {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
+    (hΛ : IsRhoSeparated μ Λ) {p : ℝ} (hp : 1 < p)
+    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) :
+    ∃ C : ℝ≥0, ∀ d : ℂ → ℂ, ∑' l : Λ, ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p) < ∞ →
+      (∀ b ∈ Λ, Summable fun l : ↥(Λ \ {b}) ↦ ‖d l / (b - l) ^ 2‖) ∧
+      ∑' b : Λ, ENNReal.ofReal
+          ((massRadius μ b * ‖∑' l : ↥(Λ \ {(b : ℂ)}), d l / ((b : ℂ) - l) ^ 2‖) ^ p) ≤
+        C * ∑' l : Λ, ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p) := by
   sorry
 
 end FockTraces
@@ -591,6 +576,55 @@ end
 end
 
 run_cmd do
+  let source := `FockTraces.Lattice
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- **Lemma 3.** The inequality `ρ(z)/ρ(ζ) ≲ (|z - ζ|/ρ(ζ))^{1-t}`, `ζ ∉ D(z)`, holds for some
+`t ∈ (0, 1)` that depends only on the doubling constant.  (The constant in the inequality may be
+taken uniform too, see `MMO.lemma2`; `IsLemma3Exponent` does not record it.) -/
+theorem exists_isLemma3Exponent (Cd : ℝ≥0) :
+    ∃ t : ℝ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → IsLemma3Exponent μ t := by
+  sorry
+
+/-- `∑_{λ ≠ 0} |λ|^{-α} < ∞` for `α > 2 + 2η`, with `η` as in (2) (Section 2.3). -/
+theorem exists_summable_norm_rpow_neg {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) :
+    ∃ η : ℝ, 0 < η ∧ ∀ Λ : Set ℂ, IsRhoSeparated μ Λ → ∀ α : ℝ, 2 + 2 * η < α →
+      Summable fun l : ↥(Λ \ {0}) ↦ ‖(l : ℂ)‖ ^ (-α) := by
+  sorry
+
+/-- The properties of the cells `Q_λ` of a multiplier (Section 2.3): they cover the plane, they are
+closed, `D^{δ₁}(λ) ⊆ Q_λ ⊆ D^{R₁}(λ)`, the discs `D^{δ₁}(λ)` are pairwise disjoint, the estimate
+(7) `∫_{Q_λ} ρ⁻² dm ≲ 1` holds, and `|λ - λ'| ≲ |z - λ|` for `z ∈ Q_{λ'}`, `λ ≠ λ'`. -/
+theorem IsMultiplier.exists_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) :
+    (⋃ b ∈ zeroSet g, cell μ (zeroSet g) b) = univ ∧
+    (∀ b, IsClosed (cell μ (zeroSet g) b)) ∧
+    ∃ δ₁ R₁ C : ℝ, 0 < δ₁ ∧ 0 < R₁ ∧ 0 < C ∧
+      (zeroSet g).PairwiseDisjoint (fun b ↦ rhoBall μ b δ₁) ∧
+      ∀ b ∈ zeroSet g,
+        rhoBall μ b δ₁ ⊆ cell μ (zeroSet g) b ∧ cell μ (zeroSet g) b ⊆ rhoBall μ b R₁ ∧
+        sigmaMeasure μ (cell μ (zeroSet g) b) ≤ ENNReal.ofReal C ∧
+        ∀ z ∈ cell μ (zeroSet g) b, ∀ l ∈ zeroSet g, l ≠ b → dist l b ≤ C * dist z l := by
+  sorry
+
+end FockTraces
+
+end
+
+end
+
+run_cmd do
   let source := `FockTraces.Potentials
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -624,40 +658,6 @@ theorem lemma8_ii_top {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (d : ℂ → ℂ) (M : ℝ), (∀ l ∈ Λ, ‖d l‖ ≤ M * massRadius μ l) → ∀ b ∈ Λ,
       Summable (fun l : ↥(Λ \ {b}) ↦ ‖d l‖ / dist b l ^ (N + 1)) ∧
         massRadius μ b ^ N * ∑' l : ↥(Λ \ {b}), ‖d l‖ / dist b l ^ (N + 1) ≤ C * M := by
-  sorry
-
-end FockTraces
-
-end
-
-end
-
-run_cmd do
-  let source := `FockTraces.DiscreteBeurling
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
-
-open scoped ENNReal NNReal
-
-@[expose] public noncomputable section
-
-namespace FockTraces
-
-/-- **Theorem 15.** Let `1 < p < ∞` and let `ρ^{p-2}` be an `A_p` weight.  For `d ∈ ℓ^p(ρ⁻¹)` the
-sums (18) converge absolutely, and `d ↦ (B_{λ'}(d))_{λ'}` is bounded from `ℓ^p(ρ⁻¹)` to `ℓ^p(ρ)`.
-For `p > 2` the paper assumes in addition that `t > 1/2`; this hypothesis is not needed. -/
-theorem theorem15 {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
-    (hΛ : IsRhoSeparated μ Λ) {p : ℝ} (hp : 1 < p)
-    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) :
-    ∃ C : ℝ≥0, ∀ d : ℂ → ℂ, ∑' l : Λ, ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p) < ∞ →
-      (∀ b ∈ Λ, Summable fun l : ↥(Λ \ {b}) ↦ ‖d l / (b - l) ^ 2‖) ∧
-      ∑' b : Λ, ENNReal.ofReal
-          ((massRadius μ b * ‖∑' l : ↥(Λ \ {(b : ℂ)}), d l / ((b : ℂ) - l) ^ 2‖) ^ p) ≤
-        C * ∑' l : Λ, ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p) := by
   sorry
 
 end FockTraces
