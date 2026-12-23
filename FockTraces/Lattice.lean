@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.Defs
+public import MarcoMassanedaOrtega.CellPotentials.Geometry
 public import MarcoMassanedaOrtega.Doubling.Basic
 public import MarcoMassanedaOrtega.Metric
 public import MarcoMassanedaOrtega.MultiplierBasic
@@ -16,8 +17,8 @@ public import WeightedFock.Metric
 /-!
 # The radius `ρ`, separated sequences and critical lattices (Section 2)
 
-Lemma 3, the sums over `ρ`-separated sequences that are used in Lemma 8 and in Lemma 14, the
-Euclidean form of the definition of a multiplier, and the cells
+Lemma 3, the growth `ρ(z) = o(|z|)`, the sums over `ρ`-separated sequences that are used in
+Lemma 8 and in Lemma 14, the Euclidean form of the definition of a multiplier, and the cells
 `Q_λ = {z : d_φ(z, Λ) = d_φ(z, λ)}`.
 
 ## Implementation notes
@@ -113,6 +114,47 @@ theorem IsLemma3Exponent.exists_massRadius_le {μ : Measure ℂ} {Cd : ℝ≥0}
       _ ≤ _ := mul_le_mul_of_nonneg_right
           ((le_max_right _ _).trans (le_max_left _ _)) hM
 
+/-- `ρ(z) = o(|z|)`: for every `ε > 0`, `ρ(z) ≤ ε |z| + M`. -/
+theorem exists_massRadius_le_mul_norm_add {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ M : ℝ, ∀ z, massRadius μ z ≤ ε * ‖z‖ + M := by
+  obtain ⟨t, ht⟩ := exists_isLemma3Exponent Cd
+  have ht' := ht μ hμ
+  obtain ⟨A, hA, h⟩ := ht'.exists_massRadius_le hμ (δ := 1 / 2) (by norm_num)
+  have ht0 := ht'.1
+  have ht1 := ht'.2.1
+  have hρ0 := hμ.massRadius_pos 0
+  set B := A * massRadius μ 0 ^ t with hB
+  have : 0 < B := by positivity
+  set x₀ := (B / ε) ^ t⁻¹ with hx₀
+  have hx0 : 0 < x₀ := by positivity
+  refine ⟨2 * massRadius μ 0 + B * x₀ ^ (1 - t), fun z ↦ ?_⟩
+  have h0 : 0 ≤ B * x₀ ^ (1 - t) := by positivity
+  have h1 : 0 ≤ ε * ‖z‖ := by positivity
+  rcases le_or_gt (1 / 2 * massRadius μ z) (dist z 0) with hz | hz
+  · have h2 := h z 0 hz
+    rw [← mul_assoc, ← hB, dist_zero_right] at h2
+    have h3 : B * ‖z‖ ^ (1 - t) ≤ ε * ‖z‖ + B * x₀ ^ (1 - t) := by
+      rcases le_or_gt x₀ ‖z‖ with hx | hx
+      · have hz0 : 0 < ‖z‖ := hx0.trans_le hx
+        have h4 : B / ε ≤ ‖z‖ ^ t := by
+          refine le_of_eq_of_le ?_ (Real.rpow_le_rpow hx0.le hx ht0.le)
+          rw [hx₀, Real.rpow_inv_rpow (by positivity) ht0.ne']
+        rw [div_le_iff₀ hε] at h4
+        have h5 : B * ‖z‖ ^ (1 - t) ≤ ε * ‖z‖ := by
+          have h6 : ‖z‖ ^ t * ‖z‖ ^ (1 - t) = ‖z‖ := by
+            rw [← Real.rpow_add hz0, add_sub_cancel, Real.rpow_one]
+          calc B * ‖z‖ ^ (1 - t) ≤ (‖z‖ ^ t * ε) * ‖z‖ ^ (1 - t) := by gcongr
+            _ = ε * (‖z‖ ^ t * ‖z‖ ^ (1 - t)) := by ring
+            _ = ε * ‖z‖ := by rw [h6]
+        linarith
+      · have : B * ‖z‖ ^ (1 - t) ≤ B * x₀ ^ (1 - t) := by
+          gcongr
+        linarith
+    linarith
+  · have h2 := massRadius_le_add_dist μ z 0
+    linarith
+
 /-! ## Sums over separated sequences -/
 
 /-- The integral of `|z - a|^{-2-s}` outside the disc of radius `R` centred at `a`. -/
@@ -190,9 +232,8 @@ private theorem exists_tsum_sq_le_of_far {μ : Measure ℂ} {Cd : ℝ≥0} (hμ 
       exact Real.rpow_le_rpow_of_nonpos (lt_trans (by positivity) h1) h2 (by linarith)
     refine le_trans (le_of_eq ?_) (mul_le_mul_right hc _)
     have hvol : volume (rhoBall μ l (δ' / 2)) =
-        ENNReal.ofReal ((δ' / 2 * massRadius μ l) ^ 2 * Real.pi) := by
-      rw [rhoBall, Complex.volume_ball, ENNReal.ofReal_mul (sq_nonneg _),
-        ENNReal.ofReal_pow (by positivity), ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
+        ENNReal.ofReal (Real.pi * (δ' / 2 * massRadius μ l) ^ 2) :=
+      volume_ball_eq_ofReal _ (by positivity)
     rw [hvol, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hK.le]
     congr 1
     have : (0 : ℝ) < (3 / 2) ^ (2 + s) := by positivity
@@ -232,17 +273,7 @@ private theorem exists_tsum_sq_le_of_far {μ : Measure ℂ} {Cd : ℝ≥0} (hμ 
 theorem finite_inter_closedBall {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
     {Λ : Set ℂ} (hΛ : IsRhoSeparated μ Λ) (a : ℂ) (R : ℝ) : (Λ ∩ closedBall a R).Finite := by
   obtain ⟨δ, hδ, hsep⟩ := hΛ
-  obtain ⟨C, t, -, -, H⟩ := countRho_le Cd δ hδ
-  have hρ := hμ.massRadius_pos a
-  have h := H μ hμ Λ hsep a (max 1 (R / massRadius μ a)) (le_max_left _ _)
-  have hfin : (Λ ∩ rhoClosedBall μ a (max 1 (R / massRadius μ a))).Finite := by
-    rw [← encard_ne_top_iff]
-    intro htop
-    rw [countRho, htop, ENat.toENNReal_top, top_le_iff] at h
-    exact ENNReal.ofReal_ne_top h
-  refine hfin.subset (inter_subset_inter_right _ (closedBall_subset_closedBall ?_))
-  calc R = R / massRadius μ a * massRadius μ a := (div_mul_cancel₀ R hρ.ne').symm
-    _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) hρ.le
+  exact MMO.Cells.finite_inter_closedBall_of_separated hμ hδ hsep a R
 
 /-- `∑_{λ ≠ λ'} ρ(λ)² / |λ - λ'|^{2+s} ≲ ρ(λ')^{-s}` for `s > 0`. -/
 theorem exists_tsum_massRadius_sq_le {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
@@ -405,14 +436,11 @@ private theorem exists_far {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMe
     rcases ((Λ \ {a}) ∩ closedBall a 1).eq_empty_or_nonempty with h | h
     · refine ⟨1, one_pos, le_rfl, fun l hl ↦ le_of_lt (not_le.1 fun hle ↦ ?_)⟩
       exact (Set.eq_empty_iff_forall_notMem.1 h l) ⟨hl, hle⟩
-    · obtain ⟨m, hm, hmin⟩ := hfin.exists_minimalFor (fun l ↦ dist l a) _ h
+    · obtain ⟨m, hm, hmin⟩ := exists_min_image _ (fun l ↦ dist l a) hfin h
       refine ⟨min (dist m a) 1, lt_min (dist_pos.2 hm.1.2) one_pos, min_le_right _ _,
         fun l hl ↦ ?_⟩
       rcases le_or_gt (dist l a) 1 with h1 | h1
-      · refine (min_le_left _ _).trans ?_
-        rcases le_total (dist m a) (dist l a) with h2 | h2
-        · exact h2
-        · exact hmin ⟨hl, h1⟩ h2
+      · exact (min_le_left _ _).trans (hmin l ⟨hl, h1⟩)
       · exact (min_le_right _ _).trans h1.le
   obtain ⟨r, hr0, -, hrl⟩ := hr
   obtain ⟨δ, hδ, hsep⟩ := hΛ
@@ -772,6 +800,93 @@ private theorem continuous_phiInfDist {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : I
   rw [phiDist_comm μ z w] at h2
   constructor <;> linarith
 
+/-- The cells of the points of a nonempty `ρ`-separated set cover the plane. -/
+private theorem iUnion_cell_eq_univ {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {Λ : Set ℂ} (hΛ : IsRhoSeparated μ Λ) (hne : Λ.Nonempty) : (⋃ b ∈ Λ, cell μ Λ b) = univ := by
+  have := hne.to_subtype
+  obtain ⟨l₀, hl₀⟩ := hne
+  refine eq_univ_of_forall fun z ↦ ?_
+  obtain ⟨R, -, HR⟩ := exists_dist_le_of_phiDist_le (Cd := Cd) (phiDist μ z l₀)
+  set T := {l ∈ Λ | phiDist μ z l ≤ phiDist μ z l₀}
+  have hT : T.Finite := by
+    refine (finite_inter_closedBall hμ hΛ z (R * massRadius μ z)).subset fun l hl ↦ ⟨hl.1, ?_⟩
+    rw [mem_closedBall, dist_comm]
+    exact HR μ hμ z l hl.2
+  obtain ⟨m, hm, hmin⟩ := exists_min_image T (fun l ↦ phiDist μ z l) hT ⟨l₀, hl₀, le_rfl⟩
+  have hle : ∀ l ∈ Λ, phiDist μ z m ≤ phiDist μ z l := by
+    intro l hl
+    rcases le_total (phiDist μ z l) (phiDist μ z l₀) with h | h
+    · exact hmin l ⟨hl, h⟩
+    · exact hm.2.trans h
+  exact mem_iUnion₂.2 ⟨m, hm.1, le_antisymm (phiInfDist_le hm.1 z)
+    (le_ciInf fun l ↦ hle l l.property)⟩
+
+/-- `D^{δ₁}(λ) ⊆ Q_λ` for a `ρ`-separated `Λ` and `δ₁` small, and these discs are disjoint. -/
+private theorem exists_rhoBall_subset_cell {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparated μ Λ) :
+    ∃ δ₁ : ℝ, 0 < δ₁ ∧ Λ.PairwiseDisjoint (fun b ↦ rhoBall μ b δ₁) ∧
+      ∀ b ∈ Λ, rhoBall μ b δ₁ ⊆ cell μ Λ b := by
+  obtain ⟨c₀, hc₀, hsepd⟩ := (isRhoSeparated_iff_rhoDist hμ Λ).1 hΛ
+  obtain ⟨δ₀, hδ₀, hsep⟩ := hΛ
+  obtain ⟨C₀, hC₀, H₀⟩ := lemma2_6_near Cd 1
+  set δ₁ := min (min (δ₀ / 2) 1) (c₀ / (2 * C₀))
+  have hδ₁ : 0 < δ₁ := lt_min (lt_min (half_pos hδ₀) one_pos) (by positivity)
+  have hδ₁1 : δ₁ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+  have hδ₁2 : δ₁ ≤ δ₀ / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hCδ : C₀ * δ₁ ≤ c₀ / 2 := by
+    have h := min_le_right (min (δ₀ / 2) 1) (c₀ / (2 * C₀))
+    calc C₀ * δ₁ ≤ C₀ * (c₀ / (2 * C₀)) := mul_le_mul_of_nonneg_left h hC₀.le
+      _ = c₀ / 2 := by
+          field_simp
+  refine ⟨δ₁, hδ₁, ?_, fun b hb z hz ↦ ?_⟩
+  · have h := IsRhoSeparatedWith.pairwiseDisjoint (μ := μ) (δ := δ₀) (Λ := Λ) hsep
+    refine h.mono fun b ↦ ball_subset_ball ?_
+    exact mul_le_mul_of_nonneg_right hδ₁2 (hμ.massRadius_pos b).le
+  have hρb := hμ.massRadius_pos b
+  rw [rhoBall, mem_ball, dist_comm] at hz
+  have h1 : phiDist μ b z ≤ C₀ * δ₁ := by
+    have h := (H₀ μ hμ b z (hz.le.trans (mul_le_mul_of_nonneg_right hδ₁1 hρb.le))).2
+    refine h.trans (mul_le_mul_of_nonneg_left ?_ hC₀.le)
+    exact (div_le_iff₀ hρb).2 hz.le
+  have h2 : ∀ l ∈ Λ, phiDist μ z b ≤ phiDist μ z l := by
+    intro l hl
+    rcases eq_or_ne l b with rfl | hlb
+    · exact le_rfl
+    have h3 : c₀ ≤ phiDist μ b l := by
+      rw [phiDist_eq_rhoDist hμ]
+      exact hsepd b hb l hl hlb.symm
+    have h4 := phiDist_triangle μ b z l
+    rw [phiDist_comm μ z b]
+    linarith
+  have : Nonempty Λ := ⟨⟨b, hb⟩⟩
+  exact le_antisymm (phiInfDist_le hb z) (le_ciInf fun l ↦ h2 l l.property)
+
+/-- `|λ - λ'| ≤ C |z - λ|` for `z ∈ Q_{λ'}`, if `|z - λ'| ≤ R ρ(z)`. -/
+private theorem exists_dist_le_mul_of_mem_cell {μ : Measure ℂ} {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) {R : ℝ} (hR : 1 ≤ R) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (Λ : Set ℂ) (b z : ℂ), z ∈ cell μ Λ b → dist z b ≤ R * massRadius μ z →
+      ∀ l ∈ Λ, dist l b ≤ C * dist z l := by
+  obtain ⟨C₁, hC₁, H₁⟩ := lemma2_6_near Cd R
+  refine ⟨max R (C₁ ^ 2) + 1, by positivity, fun Λ b z hz hzb l hl ↦ ?_⟩
+  have hρz := hμ.massRadius_pos z
+  have key : dist z b ≤ max R (C₁ ^ 2) * dist z l := by
+    rcases le_or_gt (massRadius μ z) (dist z l) with h | h
+    · exact hzb.trans (mul_le_mul (le_max_left _ _) h hρz.le
+        (le_max_of_le_left (by linarith)))
+    · have hzl : dist z l ≤ R * massRadius μ z := h.le.trans (le_mul_of_one_le_left hρz.le hR)
+      have h1 := (H₁ μ hμ z b hzb).1
+      have h2 := (H₁ μ hμ z l hzl).2
+      have h3 : phiDist μ z b ≤ phiDist μ z l := by
+        rw [← show phiInfDist μ z Λ = phiDist μ z b from hz]
+        exact phiInfDist_le hl z
+      have h4 := (h1.trans h3).trans h2
+      rw [inv_mul_le_iff₀ hC₁, ← mul_assoc, ← sq, mul_div_assoc',
+        div_le_div_iff_of_pos_right hρz] at h4
+      exact h4.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg)
+  have h5 := dist_triangle l z b
+  rw [dist_comm l z] at h5
+  linarith
+
 /-- The properties of the cells `Q_λ` of a multiplier (Section 2.3): they cover the plane, they are
 closed, `D^{δ₁}(λ) ⊆ Q_λ ⊆ D^{R₁}(λ)`, the discs `D^{δ₁}(λ)` are pairwise disjoint, the estimate
 (7) `∫_{Q_λ} ρ⁻² dm ≲ 1` holds, and `|λ - λ'| ≲ |z - λ|` for `z ∈ Q_{λ'}`, `λ ≠ λ'`. -/
@@ -789,58 +904,23 @@ theorem IsMultiplier.exists_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (h
   obtain ⟨R, hR⟩ := hg.dense
   obtain ⟨R', hR', HR⟩ := exists_dist_le_of_phiDist_le (Cd := Cd) R
   set Λ := zeroSet g
-  have hne : Nonempty Λ := by
+  have hne : Λ.Nonempty := by
     obtain ⟨l, hl, -⟩ := hR 0
-    exact ⟨⟨l, hl⟩⟩
+    exact ⟨l, hl⟩
   have hmem : ∀ b, ∀ z ∈ cell μ Λ b, phiDist μ z b ≤ R := by
     intro b z hz
     obtain ⟨l, hl, h⟩ := hR z
     rw [← show phiInfDist μ z Λ = phiDist μ z b from hz]
     exact (phiInfDist_le hl z).trans h
-  refine ⟨?_, fun b ↦ ?_, ?_⟩
-  · refine eq_univ_of_forall fun z ↦ ?_
-    obtain ⟨l₀, hl₀, -⟩ := hR z
-    obtain ⟨R₀, -, HR₀⟩ := exists_dist_le_of_phiDist_le (Cd := Cd) (phiDist μ z l₀)
-    set T := {l ∈ Λ | phiDist μ z l ≤ phiDist μ z l₀}
-    have hT : T.Finite := by
-      refine (finite_inter_closedBall hμ hg.separated z (R₀ * massRadius μ z)).subset
-        fun l hl ↦ ⟨hl.1, ?_⟩
-      rw [mem_closedBall, dist_comm]
-      exact HR₀ μ hμ z l hl.2
-    obtain ⟨m, hm, hmin⟩ := hT.exists_minimalFor (fun l ↦ phiDist μ z l) _ ⟨l₀, hl₀, le_rfl⟩
-    have hle : ∀ l ∈ Λ, phiDist μ z m ≤ phiDist μ z l := by
-      intro l hl
-      rcases le_total (phiDist μ z l) (phiDist μ z l₀) with h | h
-      · rcases le_total (phiDist μ z m) (phiDist μ z l) with h' | h'
-        · exact h'
-        · exact hmin ⟨hl, h⟩ h'
-      · exact hm.2.trans h
-    refine mem_iUnion₂.2 ⟨m, hm.1, ?_⟩
-    exact le_antisymm (phiInfDist_le hm.1 z) (le_ciInf fun l ↦ hle l l.property)
-  · exact isClosed_eq (continuous_phiInfDist hμ)
-      ((continuous_phiDist hμ).comp (continuous_id.prodMk continuous_const))
-  obtain ⟨c₀, hc₀, hsepd⟩ := (isRhoSeparated_iff_rhoDist hμ Λ).1 hg.separated
-  obtain ⟨δ₀, hδ₀, hsep⟩ := hg.separated
-  obtain ⟨C₀, hC₀, H₀⟩ := lemma2_6_near Cd 1
-  obtain ⟨C₁, hC₁, H₁⟩ := lemma2_6_near Cd R'
-  set δ₁ := min (min (δ₀ / 2) 1) (c₀ / (2 * C₀))
-  have hδ₁ : 0 < δ₁ := lt_min (lt_min (half_pos hδ₀) one_pos) (by positivity)
-  have hδ₁1 : δ₁ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
-  have hδ₁2 : δ₁ ≤ δ₀ / 2 := (min_le_left _ _).trans (min_le_left _ _)
-  have hCδ : C₀ * δ₁ ≤ c₀ / 2 := by
-    have h := min_le_right (min (δ₀ / 2) 1) (c₀ / (2 * C₀))
-    calc C₀ * δ₁ ≤ C₀ * (c₀ / (2 * C₀)) := mul_le_mul_of_nonneg_left h hC₀.le
-      _ = c₀ / 2 := by
-          field_simp
+  have := hne.to_subtype
+  refine ⟨iUnion_cell_eq_univ hμ hg.separated hne, fun b ↦ isClosed_eq (continuous_phiInfDist hμ)
+    ((continuous_phiDist hμ).comp (continuous_id.prodMk continuous_const)), ?_⟩
+  obtain ⟨δ₁, hδ₁, hdisj, hinner⟩ := exists_rhoBall_subset_cell hμ hg.separated
+  obtain ⟨C', hC', hcmp⟩ := exists_dist_le_mul_of_mem_cell hμ hR'
   set R₁ := R' + 1
   have hR₁ : 0 < R₁ := by positivity
   obtain ⟨A, -, hσ⟩ := sigma_rhoBall_bounds Cd R₁
-  set C := max (max (R' + 1) (C₁ ^ 2 + 1)) (A * R₁ ^ 2)
-  have hC : 0 < C := lt_max_of_lt_left (lt_max_of_lt_left (by positivity))
-  refine ⟨δ₁, R₁, C, hδ₁, hR₁, hC, ?_, fun b hb ↦ ?_⟩
-  · have h := IsRhoSeparatedWith.pairwiseDisjoint (μ := μ) (δ := δ₀) (Λ := Λ) hsep
-    refine h.mono fun b ↦ ball_subset_ball ?_
-    exact mul_le_mul_of_nonneg_right hδ₁2 (hμ.massRadius_pos b).le
+  refine ⟨δ₁, R₁, max C' (A * R₁ ^ 2), hδ₁, hR₁, lt_max_of_lt_left hC', hdisj, fun b hb ↦ ?_⟩
   have hρb := hμ.massRadius_pos b
   have hsub : cell μ Λ b ⊆ rhoBall μ b R₁ := by
     intro z hz
@@ -848,48 +928,10 @@ theorem IsMultiplier.exists_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     rw [rhoBall, mem_ball, dist_comm]
     refine h.trans_lt (mul_lt_mul_of_pos_right ?_ hρb)
     exact lt_add_one R'
-  refine ⟨fun z hz ↦ ?_, hsub, ?_, fun z hz l hl _ ↦ ?_⟩
-  · rw [rhoBall, mem_ball, dist_comm] at hz
-    have h1 : phiDist μ b z ≤ C₀ * δ₁ := by
-      have h := (H₀ μ hμ b z (hz.le.trans (mul_le_mul_of_nonneg_right hδ₁1 hρb.le))).2
-      refine h.trans (mul_le_mul_of_nonneg_left ?_ hC₀.le)
-      exact (div_le_iff₀ hρb).2 hz.le
-    have h2 : ∀ l ∈ Λ, phiDist μ z b ≤ phiDist μ z l := by
-      intro l hl
-      rcases eq_or_ne l b with rfl | hlb
-      · exact le_rfl
-      have h3 : c₀ ≤ phiDist μ b l := by
-        rw [phiDist_eq_rhoDist hμ]
-        exact hsepd b hb l hl hlb.symm
-      have h4 := phiDist_triangle μ b z l
-      rw [phiDist_comm μ z b]
-      linarith
-    exact le_antisymm (phiInfDist_le hb z) (le_ciInf fun l ↦ h2 l l.property)
+  refine ⟨hinner b hb, hsub, ?_, fun z hz l hl _ ↦ ?_⟩
   · refine (measure_mono hsub).trans ((hσ μ hμ b R₁ hR₁ le_rfl).2.trans ?_)
     exact ENNReal.ofReal_le_ofReal (le_max_right _ _)
-  · have hρz := hμ.massRadius_pos z
-    have hzb : dist z b ≤ R' * massRadius μ z := HR μ hμ z b (hmem b z hz)
-    have key : dist z b ≤ max R' (C₁ ^ 2) * dist z l := by
-      rcases le_or_gt (massRadius μ z) (dist z l) with h | h
-      · exact hzb.trans (mul_le_mul (le_max_left _ _) h hρz.le
-          (le_max_of_le_left (by linarith)))
-      · have hzl : dist z l ≤ R' * massRadius μ z :=
-          h.le.trans (le_mul_of_one_le_left hρz.le hR')
-        have h1 := (H₁ μ hμ z b hzb).1
-        have h2 := (H₁ μ hμ z l hzl).2
-        have h3 : phiDist μ z b ≤ phiDist μ z l := by
-          rw [← show phiInfDist μ z Λ = phiDist μ z b from hz]
-          exact phiInfDist_le hl z
-        have h4 := (h1.trans h3).trans h2
-        rw [inv_mul_le_iff₀ hC₁, ← mul_assoc, ← sq, mul_div_assoc',
-          div_le_div_iff_of_pos_right hρz] at h4
-        exact h4.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg)
-    have h5 := dist_triangle l z b
-    rw [dist_comm l z] at h5
-    have h6 : max R' (C₁ ^ 2) + 1 ≤ C := by
-      refine le_trans ?_ (le_max_left _ _)
-      rw [max_add_add_right]
-    have h7 := mul_le_mul_of_nonneg_right h6 (dist_nonneg (x := z) (y := l))
-    linarith
+  · exact (hcmp Λ b z hz (HR μ hμ z b (hmem b z hz)) l hl).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) dist_nonneg)
 
 end FockTraces

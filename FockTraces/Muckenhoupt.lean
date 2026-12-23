@@ -5,8 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FockTraces.Lattice
+public import FockTraces.Defs
 public import MarcoMassanedaOrtega.Examples
+public import MarcoMassanedaOrtega.Metric
 
 /-!
 # `A_p` weights and the example `|z|^β` (Sections 2 and 5)
@@ -16,7 +17,7 @@ exponent of Lemma 3 when `φ(z) = |z|^β`.
 
 ## Implementation notes
 
-None of the proofs uses the results of `FockTraces.Lattice`: the positivity and continuity of `ρ`
+The positivity and continuity of `ρ`
 are those of the vendored library, and for `|z|^β` everything follows from `example_rpow`.
 
 * In `not_isMuckenhoupt_rpow` the discs are `D(0, R)`, `R → ∞`. The integral of `ρ^{p-2}` over
@@ -40,11 +41,8 @@ namespace FockTraces
 
 /-- The average over a disc of a function bounded by `B` is at most `B`. -/
 private theorem laverage_ball_le {f : ℂ → ℝ≥0∞} {B : ℝ≥0∞} (h : ∀ z, f z ≤ B) (a : ℂ) (r : ℝ) :
-    (⨍⁻ z in ball a r, f z) ≤ B := by
-  rw [setLAverage_eq]
-  refine ENNReal.div_le_of_le_mul ?_
-  calc ∫⁻ z in ball a r, f z ≤ ∫⁻ _ in ball a r, B := lintegral_mono h
-    _ = B * volume (ball a r) := by simp
+    (⨍⁻ z in ball a r, f z) ≤ B :=
+  (setLAverage_le_essSup _ _).trans (essSup_le_of_ae_le _ (Eventually.of_forall h))
 
 /-- `∫_D ρ^s dσ = ∫_D ρ^{s-2} dm`. -/
 private theorem lintegral_sigmaMeasure_rpow {μ : Measure ℂ} {Cd : ℝ≥0}
@@ -197,6 +195,54 @@ theorem isMuckenhoupt_of_bounds {μ : Measure ℂ} {A : ℝ} (hA : 0 < A)
   calc _ ≤ (B₁ : ℝ≥0∞) * (B₂ : ℝ≥0∞) ^ (p - 1) := by gcongr
     _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hp1.le]
 
+/-! ### The discs `D(0, R)` for `φ(z) = |z|^β` -/
+
+/-- Lower bound of `∫_{D(0, R)} ρ^s` for `s ≤ 0`, when `ρ(z) ≤ A (1 + |z|)^e` with `e ≤ 0`. -/
+private theorem ofReal_le_lintegral_ball_rpow_of_le {ρ : ℂ → ℝ} (hρ : ∀ z, 0 < ρ z) {A e s R : ℝ}
+    (hA : 0 < A) (he : e ≤ 0) (hs : s ≤ 0) (h : ∀ z, ρ z ≤ A * (1 + ‖z‖) ^ e) (hR : 0 ≤ R) :
+    ENNReal.ofReal (A ^ s * (2 * Real.pi / (e * s + 2)) * R ^ (e * s + 2)) ≤
+      ∫⁻ z in ball (0 : ℂ) R, ENNReal.ofReal (ρ z ^ s) := by
+  have hes : 0 ≤ e * s := mul_nonneg_of_nonpos_of_nonpos he hs
+  have hpt : ∀ᵐ z : ℂ, z ∈ ball (0 : ℂ) R →
+      ENNReal.ofReal (A ^ s) * ENNReal.ofReal (‖z‖ ^ (e * s)) ≤ ENNReal.ofReal (ρ z ^ s) := by
+    have h0 : ∀ᵐ z : ℂ, z ≠ 0 := by simp [ae_iff, measure_singleton]
+    filter_upwards [h0] with z hz _
+    have hz0 : 0 < ‖z‖ := norm_pos_iff.2 hz
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h1 : ρ z ≤ A * ‖z‖ ^ e := (h z).trans
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hz0 (by linarith) he) hA.le)
+    have h2 := Real.rpow_le_rpow_of_nonpos (hρ z) h1 hs
+    rwa [Real.mul_rpow hA.le (by positivity), ← Real.rpow_mul hz0.le] at h2
+  refine le_of_eq_of_le ?_ (setLIntegral_mono_ae' measurableSet_ball hpt)
+  rw [lintegral_const_mul _ (by fun_prop),
+    MMO.ExMeasure.lintegral_ball_zero_norm_rpow (by linarith) hR,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
+
+/-- `∫_{D(0, R)} ρ^s` is bounded below for `R ≥ 1` if `s ≥ 0` and `A⁻¹ (1 + |z|)^e ≤ ρ(z)` with
+`e ≤ 0`. -/
+private theorem exists_le_lintegral_ball_rpow_of_le {ρ : ℂ → ℝ} {A e s : ℝ} (hA : 0 < A)
+    (he : e ≤ 0) (hs : 0 ≤ s) (h : ∀ z, A⁻¹ * (1 + ‖z‖) ^ e ≤ ρ z) :
+    ∃ c : ℝ, 0 < c ∧ ∀ R : ℝ, 1 ≤ R →
+      ENNReal.ofReal c ≤ ∫⁻ z in ball (0 : ℂ) R, ENNReal.ofReal (ρ z ^ s) := by
+  set m : ℝ := (A⁻¹ * 2 ^ e) ^ s
+  have hm0 : 0 < m := by positivity
+  refine ⟨m * Real.pi, by positivity, fun R hR ↦ ?_⟩
+  refine le_trans ?_ (lintegral_mono_set (ball_subset_ball hR))
+  have hpt : ∀ z ∈ ball (0 : ℂ) 1, ENNReal.ofReal m ≤ ENNReal.ofReal (ρ z ^ s) := by
+    intro z hz
+    rw [mem_ball_zero_iff] at hz
+    refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity) ?_ hs)
+    refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) (h z)
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) he
+  refine le_of_eq_of_le ?_ (setLIntegral_mono' measurableSet_ball hpt)
+  rw [setLIntegral_const, volume_ball_eq_ofReal _ zero_le_one, one_pow, mul_one,
+    ENNReal.ofReal_mul hm0.le]
+
+/-! ### The examples -/
+
 /-- The example of Section 5: for `φ(z) = |z|^β`, `1/p + 1/q = 1` and `q - βq/2 + β < 0`, the weight
 `ρ^{p-2}` is not an `A_p` weight.  The condition implies `p < 2`.  (The displays of the paper
 for this example have two misprints.) -/
@@ -221,52 +267,15 @@ theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConj
   set γ : ℝ := e * (p - 2) with hγ
   have hγ0 : 0 < γ := mul_pos_of_neg_of_neg he0 (by linarith)
   obtain ⟨B, hB⟩ := (isMuckenhoupt_iff_lintegral hμ hpq).1 hM
-  -- lower bound for the integral of `ρ^{p-2}`
-  set c₁ : ℝ := A ^ (p - 2) * (2 * Real.pi / (γ + 2)) with hc₁
+  -- lower bounds for the integrals of `ρ^{p-2}` and `ρ^{q-2}`
+  set c₁ : ℝ := A ^ (p - 2) * (2 * Real.pi / (γ + 2))
   have hc₁0 : 0 < c₁ := by positivity
   have hI : ∀ R : ℝ, 1 ≤ R → ENNReal.ofReal (c₁ * R ^ (γ + 2)) ≤
-      ∫⁻ z in ball (0 : ℂ) R, ENNReal.ofReal (massRadius (rpowDensity β) z ^ (p - 2)) := by
-    intro R hR
-    have hR0 : 0 ≤ R := zero_le_one.trans hR
-    have hpt : ∀ᵐ z : ℂ, z ∈ ball (0 : ℂ) R →
-        ENNReal.ofReal (A ^ (p - 2)) * ENNReal.ofReal (‖z‖ ^ γ) ≤
-          ENNReal.ofReal (massRadius (rpowDensity β) z ^ (p - 2)) := by
-      have h0 : ∀ᵐ z : ℂ, z ≠ 0 := by simp [ae_iff, measure_singleton]
-      filter_upwards [h0] with z hz _
-      have hz0 : 0 < ‖z‖ := norm_pos_iff.2 hz
-      rw [← ENNReal.ofReal_mul (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h1 : massRadius (rpowDensity β) z ≤ A * ‖z‖ ^ e :=
-        (hρ z).2.trans (mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow_of_nonpos hz0 (by linarith) he0.le) hA.le)
-      have h2 := Real.rpow_le_rpow_of_nonpos (hμ.massRadius_pos z) h1
-        (show p - 2 ≤ 0 by linarith)
-      rwa [Real.mul_rpow hA.le (by positivity), ← Real.rpow_mul hz0.le] at h2
-    refine le_of_eq_of_le ?_ (setLIntegral_mono_ae' measurableSet_ball hpt)
-    rw [lintegral_const_mul _ (by fun_prop),
-      MMO.ExMeasure.lintegral_ball_zero_norm_rpow (by linarith) hR0,
-      ← ENNReal.ofReal_mul (by positivity), hc₁]
-    congr 1
-    ring
-  -- lower bound for the integral of `ρ^{q-2}`
-  set m : ℝ := (A⁻¹ * 2 ^ e) ^ (q - 2)
-  have hm0 : 0 < m := by positivity
-  set c₂ : ℝ := m * Real.pi with hc₂
-  have hc₂0 : 0 < c₂ := by positivity
-  have hJ : ∀ R : ℝ, 1 ≤ R → ENNReal.ofReal c₂ ≤
-      ∫⁻ z in ball (0 : ℂ) R, ENNReal.ofReal (massRadius (rpowDensity β) z ^ (q - 2)) := by
-    intro R hR
-    refine le_trans ?_ (lintegral_mono_set (ball_subset_ball hR))
-    have hpt : ∀ z ∈ ball (0 : ℂ) 1,
-        ENNReal.ofReal m ≤ ENNReal.ofReal (massRadius (rpowDensity β) z ^ (q - 2)) := by
-      intro z hz
-      rw [mem_ball_zero_iff] at hz
-      refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity) ?_ (by linarith))
-      refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) (hρ z).1
-      exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) he0.le
-    refine le_of_eq_of_le ?_ (setLIntegral_mono' measurableSet_ball hpt)
-    rw [setLIntegral_const, Complex.volume_ball, ENNReal.ofReal_one, one_pow, one_mul, hc₂,
-      ENNReal.ofReal_mul hm0.le, ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
+      ∫⁻ z in ball (0 : ℂ) R, ENNReal.ofReal (massRadius (rpowDensity β) z ^ (p - 2)) :=
+    fun R hR ↦ ofReal_le_lintegral_ball_rpow_of_le hμ.massRadius_pos hA he0.le (by linarith)
+      (fun z ↦ (hρ z).2) (zero_le_one.trans hR)
+  obtain ⟨c₂, hc₂0, hJ⟩ := exists_le_lintegral_ball_rpow_of_le hA he0.le
+    (s := q - 2) (by linarith) fun z ↦ (hρ z).1
   -- the two bounds contradict (17) for large discs
   have hδ : 0 < (γ + 2) / p - 2 := by
     rw [sub_pos, lt_div_iff₀ hp]
@@ -284,10 +293,8 @@ theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConj
   have h1 := le_trans (mul_le_mul' (ENNReal.rpow_le_rpow (hI R hR) (one_div_nonneg.2 hp.le))
     (ENNReal.rpow_le_rpow (hJ R hR) (one_div_nonneg.2 hq.le))) (hB 0 R hR0)
   have hV : (B : ℝ≥0∞) * volume (ball (0 : ℂ) R) = ENNReal.ofReal (B * Real.pi * R ^ 2) := by
-    rw [Complex.volume_ball, ← ENNReal.ofReal_pow hR0.le, ← NNReal.coe_real_pi,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    ring
+    rw [volume_ball_eq_ofReal _ hR0.le, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul B.coe_nonneg, mul_assoc]
   rw [hV, ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_rpow_of_pos hc₂0,
     ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity),
     Real.mul_rpow hc₁0.le (by positivity), ← Real.rpow_mul hR0.le, mul_one_div] at h1

@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import MarcoMassanedaOrtega.Regularization
-public import AnalysisToolkit.Complex.Wirtinger.Defs
+public import AnalysisToolkit.Complex.Wirtinger.Basic
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -18,7 +18,8 @@ circle, equal to `0` outside the disc, with `|∂̄χ| ≤ C/ρ`.
 ## Implementation notes
 
 The blueprint uses the smooth radius `ρ̃ = S^{-1/2}`, `S` the smoothed density; the cutoff is
-written directly as `θ((R² - |z|²) √S(z) / R)`.
+written directly as `θ(u)`, `u = (R² - |z|²) √S(z) / R`, `θ = Real.smoothTransition`.  The bounds
+of `u` and of its gradient are proved for an arbitrary `S` of the sizes of the smoothed density.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
@@ -59,9 +60,121 @@ private theorem norm_dbar_le (f : ℂ → ℂ) (z : ℂ) : ‖dbar f z‖ ≤ �
   rw [norm_I, mul_one] at hI
   have h := norm_add_le (fderiv ℝ f z 1) (I * fderiv ℝ f z I)
   rw [norm_mul, norm_I, one_mul] at h
-  rw [dbar, norm_mul]
-  norm_num
+  have h2 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+  rw [dbar, norm_mul, h2]
   linarith
+
+/-! ### The argument `u = (R² - |z|²) √S / R` of the cutoff -/
+
+/-- If `(R² - r²) q / R ≤ 1` and `0 ≤ r ≤ R`, then `R - r ≤ q⁻¹`. -/
+private theorem sub_le_inv_of_sq_sub_mul_div_le {R r q : ℝ} (hR : 0 < R) (hr : 0 ≤ r)
+    (hrR : r ≤ R) (hq : 0 < q) (h : (R ^ 2 - r ^ 2) * q / R ≤ 1) : R - r ≤ q⁻¹ := by
+  rw [← one_div, le_div_iff₀ hq]
+  rw [div_le_one hR] at h
+  have : (R - r) * R ≤ R ^ 2 - r ^ 2 := by nlinarith
+  have := mul_le_mul_of_nonneg_right this hq.le
+  nlinarith
+
+/-- `1 ≤ u(z)` if `|z| ≤ R/2`, `m ≤ √S(z)` and `R m ≥ 2`, `R ≥ 2`. -/
+private theorem one_le_sq_sub_mul_div {R r q m : ℝ} (hR : 2 ≤ R) (hr : 0 ≤ r) (hrR : r ≤ R / 2)
+    (hm : 0 ≤ m) (hRm : 2 ≤ R * m) (hmq : m ≤ q) : 1 ≤ (R ^ 2 - r ^ 2) * q / R := by
+  have h7 : 3 / 4 * R ^ 2 ≤ R ^ 2 - r ^ 2 := by nlinarith
+  rw [one_le_div (by linarith)]
+  have h4 : R ≤ (R ^ 2 - r ^ 2) * m := by
+    have := mul_le_mul_of_nonneg_right h7 hm
+    nlinarith
+  exact h4.trans (mul_le_mul_of_nonneg_left hmq (by nlinarith))
+
+/-- The gradient of `u = (R² - |z|²) √S / R` where `0 ≤ u ≤ 1` and `|z| ≤ R`, if `S` and its
+gradient have the sizes `ρ⁻²` and `ρ⁻³`. -/
+private theorem norm_fderiv_sq_sub_mul_sqrt_div_le {S : ℂ → ℝ} {z : ℂ} {R ρ K D : ℝ}
+    (hS : DifferentiableAt ℝ S z) (hρ : 0 < ρ) (hK : 0 < K) (hD : 0 ≤ D)
+    (hlow : K⁻¹ / ρ ^ 2 ≤ S z) (hup : S z ≤ K / ρ ^ 2) (hL : ‖fderiv ℝ S z‖ ≤ D / ρ ^ 3)
+    (hR : 0 < R) (hz : ‖z‖ ≤ R) (hu : (R ^ 2 - ‖z‖ ^ 2) * √(S z) / R ≤ 1) :
+    ‖fderiv ℝ (fun w ↦ (R ^ 2 - ‖w‖ ^ 2) * √(S w) / R) z‖ ≤ (D * K / 2 + 2 * √K) / ρ := by
+  have hSpos : 0 < S z := (show (0 : ℝ) < K⁻¹ / ρ ^ 2 by positivity).trans_le hlow
+  have hsq : 0 < √(S z) := Real.sqrt_pos.2 hSpos
+  set N : ℂ →L[ℝ] ℝ := 2 • innerSL ℝ z with hN
+  set L := fderiv ℝ S z
+  have h1 : HasFDerivAt (fun w : ℂ ↦ R ^ 2 - ‖w‖ ^ 2) (-N) z :=
+    (hasStrictFDerivAt_norm_sq z).hasFDerivAt.const_sub _
+  have h2 : HasFDerivAt (fun w ↦ √(S w)) ((1 / (2 * √(S z))) • L) z :=
+    hS.hasFDerivAt.sqrt hSpos.ne'
+  have h3 : HasFDerivAt (fun w ↦ (R ^ 2 - ‖w‖ ^ 2) * √(S w) / R)
+      (R⁻¹ • ((R ^ 2 - ‖z‖ ^ 2) • ((1 / (2 * √(S z))) • L) + √(S z) • (-N))) z := by
+    simp only [div_eq_inv_mul _ R]
+    exact (h1.mul h2).const_mul R⁻¹
+  have hN' : ‖N‖ ≤ 2 * R := by
+    rw [hN]
+    refine (norm_nsmul_le (n := 2) (a := innerSL ℝ z)).trans ?_
+    rw [innerSL_apply_norm]
+    push_cast
+    linarith
+  have hfac0 : 0 ≤ R ^ 2 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+  have hfac : R ^ 2 - ‖z‖ ^ 2 ≤ R / √(S z) := by
+    rw [le_div_iff₀ hsq]
+    rwa [div_le_one hR] at hu
+  have hb : ‖fderiv ℝ (fun w ↦ (R ^ 2 - ‖w‖ ^ 2) * √(S w) / R) z‖ ≤
+      ‖L‖ / (2 * S z) + 2 * √(S z) := by
+    rw [h3.fderiv, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, norm_smul, norm_neg, Real.norm_of_nonneg hfac0,
+      Real.norm_of_nonneg hsq.le, Real.norm_of_nonneg (by positivity)]
+    calc (R ^ 2 - ‖z‖ ^ 2) * (1 / (2 * √(S z)) * ‖L‖) + √(S z) * ‖N‖
+        ≤ R / √(S z) * (1 / (2 * √(S z)) * ‖L‖) + √(S z) * (2 * R) := by gcongr
+      _ = R * (‖L‖ / (2 * (√(S z) * √(S z))) + 2 * √(S z)) := by
+        field_simp
+      _ = R * (‖L‖ / (2 * S z) + 2 * √(S z)) := by
+        rw [Real.mul_self_sqrt hSpos.le]
+  have h4 : ‖L‖ / (2 * S z) ≤ D * K / 2 / ρ := by
+    rw [div_le_iff₀ (mul_pos two_pos hSpos)]
+    refine hL.trans ?_
+    have h5 := mul_le_mul_of_nonneg_left hlow (show 0 ≤ D * K / ρ by positivity)
+    calc D / ρ ^ 3 = D * K / ρ * (K⁻¹ / ρ ^ 2) := by
+          field_simp
+      _ ≤ D * K / ρ * S z := h5
+      _ = D * K / 2 / ρ * (2 * S z) := by ring
+  have h6 : √(S z) ≤ √K / ρ := by
+    rw [Real.sqrt_le_left (by positivity), div_pow, Real.sq_sqrt hK.le]
+    exact hup
+  refine hb.trans ?_
+  rw [add_div, mul_div_assoc 2]
+  gcongr
+
+/-- `u ≥ 1` near `a`, if `R ≥ 2 (|a| + 1)`, `√S ≥ m` on `D(a, 1)` and `R m ≥ 2`. -/
+private theorem eventually_one_le_sq_sub_mul_sqrt_div {S : ℂ → ℝ} {a : ℂ} {R m : ℝ}
+    (hRa : 2 * (‖a‖ + 1) ≤ R) (hm : 0 ≤ m) (hRm : 2 ≤ R * m)
+    (hS : ∀ z ∈ ball a 1, m ≤ √(S z)) : ∀ᶠ z in 𝓝 a, 1 ≤ (R ^ 2 - ‖z‖ ^ 2) * √(S z) / R := by
+  filter_upwards [ball_mem_nhds a one_pos] with z hz
+  have h2 : ‖z‖ ≤ ‖a‖ + 1 := by
+    have := norm_le_norm_add_norm_sub' z a
+    rw [mem_ball, dist_eq_norm] at hz
+    linarith
+  exact one_le_sq_sub_mul_div (by linarith [norm_nonneg a]) (norm_nonneg z) (by linarith) hm
+    hRm (hS z hz)
+
+/-- `|∂̄(θ ∘ u)| ≤ |θ'(u)| |∇u|` for `θ = Real.smoothTransition`. -/
+private theorem norm_dbar_smoothTransition_comp_le {u : ℂ → ℝ} {z : ℂ}
+    (hu : DifferentiableAt ℝ u z) :
+    ‖dbar (fun w ↦ (Real.smoothTransition (u w) : ℂ)) z‖ ≤
+      ‖deriv Real.smoothTransition (u z)‖ * ‖fderiv ℝ u z‖ := by
+  have h1 : HasDerivAt Real.smoothTransition (deriv Real.smoothTransition (u z)) (u z) :=
+    ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero _).hasDerivAt
+  have h2 : HasFDerivAt (fun w ↦ (Real.smoothTransition (u w) : ℂ)) (ofRealCLM.comp
+      (deriv Real.smoothTransition (u z) • fderiv ℝ u z)) z :=
+    ofRealCLM.hasFDerivAt.comp z (h1.comp_hasFDerivAt z hu.hasFDerivAt)
+  refine (norm_dbar_le _ z).trans ?_
+  rw [h2.fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [ofRealCLM_norm, one_mul, norm_smul]
+
+/-- `S^{-1/2} ≤ √K ρ` if `K⁻¹ ρ⁻² ≤ S`. -/
+private theorem inv_sqrt_le_sqrt_mul {S K ρ : ℝ} (hρ : 0 < ρ) (hK : 0 < K)
+    (h : K⁻¹ / ρ ^ 2 ≤ S) : (√S)⁻¹ ≤ √K * ρ := by
+  refine inv_le_of_inv_le₀ (by positivity) (Real.le_sqrt_of_sq_le ?_)
+  rwa [inv_pow, mul_pow, Real.sq_sqrt hK.le, mul_inv, ← div_eq_mul_inv]
+
+/-! ### The cutoff -/
 
 /-- **The cutoff.** For `R` large there is a `C¹` function with values in the unit disc, equal to
 `1` near `a` and to `0` for `|z| ≥ R`, with `|∂̄χ| ≤ C/ρ`, such that `χ ≠ 1` inside the disc and
@@ -81,13 +194,8 @@ theorem exists_cutoff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure
   have hSpos (z : ℂ) : 0 < S z := by
     have := hμ.massRadius_pos z
     exact (show (0 : ℝ) < K₀⁻¹ / massRadius μ z ^ 2 by positivity).trans_le (hK μ hμ z).1
-  have hsqrt (z : ℂ) : (√(S z))⁻¹ ≤ √K₀ * massRadius μ z := by
-    have hρ := hμ.massRadius_pos z
-    have h : (√K₀ * massRadius μ z)⁻¹ ≤ √(S z) := by
-      refine Real.le_sqrt_of_sq_le ?_
-      rw [inv_pow, mul_pow, Real.sq_sqrt hK0.le, mul_inv, ← div_eq_mul_inv]
-      exact (hK μ hμ z).1
-    exact inv_le_of_inv_le₀ (by positivity) h
+  have hsqrt (z : ℂ) : (√(S z))⁻¹ ≤ √K₀ * massRadius μ z :=
+    inv_sqrt_le_sqrt_mul (hμ.massRadius_pos z) hK0 (hK μ hμ z).1
   have hSsm : ContDiff ℝ 1 S := (contDiff_smoothedDens hμ).of_le (mod_cast le_top)
   -- a lower bound of `S` near `a`
   obtain ⟨y, -, hy⟩ := (isCompact_closedBall a 1).exists_isMinOn
@@ -99,7 +207,7 @@ theorem exists_cutoff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure
   have hRa : 2 * (‖a‖ + 1) ≤ R := (le_max_left _ _).trans hR
   have hRm : 2 / m ≤ R := (le_max_right _ _).trans hR
   have hR0 : 0 < R := lt_of_lt_of_le (by positivity) hRa
-  set u : ℂ → ℝ := fun z ↦ (R ^ 2 - ‖z‖ ^ 2) * √(S z) / R with hu
+  set u : ℂ → ℝ := fun z ↦ (R ^ 2 - ‖z‖ ^ 2) * √(S z) / R
   set χ : ℂ → ℂ := fun z ↦ (Real.smoothTransition (u z) : ℂ) with hχ
   have husm : ContDiff ℝ 1 u :=
     ((contDiff_const.sub (contDiff_norm_sq ℝ)).mul
@@ -112,113 +220,34 @@ theorem exists_cutoff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure
         (Real.sqrt_nonneg _)) hR0.le
       nlinarith
     simp only [hχ, Real.smoothTransition.zero_of_nonpos h, ofReal_zero]
-  have hsupp : Function.support χ ⊆ closedBall 0 R := fun z hz ↦ by
-    rw [mem_closedBall_zero_iff]
-    exact le_of_not_gt fun h ↦ hz (hout z h.le)
-  have htsupp : tsupport χ ⊆ closedBall 0 R := closure_minimal hsupp isClosed_closedBall
+  have htsupp : tsupport χ ⊆ closedBall 0 R := closure_minimal (fun z hz ↦
+    mem_closedBall_zero_iff.2 (le_of_not_gt fun h ↦ hz (hout z h.le))) isClosed_closedBall
   -- the layer
   have hlayer (z : ℂ) (hz : ‖z‖ ≤ R) (h : u z ≤ 1) :
       |R - ‖z‖| ≤ √K₀ * massRadius μ z := by
-    have hsq : 0 < √(S z) := Real.sqrt_pos.2 (hSpos z)
     rw [abs_of_nonneg (sub_nonneg.2 hz)]
-    refine le_trans ?_ (hsqrt z)
-    rw [← one_div, le_div_iff₀ hsq]
-    rw [hu, div_le_one hR0] at h
-    have : (R - ‖z‖) * R ≤ R ^ 2 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-    have := mul_le_mul_of_nonneg_right this hsq.le
-    nlinarith
+    exact (sub_le_inv_of_sq_sub_mul_div_le hR0 (norm_nonneg z) hz
+      (Real.sqrt_pos.2 (hSpos z)) h).trans (hsqrt z)
   -- the derivative
   have hder (z : ℂ) : ‖dbar χ z‖ ≤
-      ‖deriv Real.smoothTransition (u z)‖ * ‖fderiv ℝ u z‖ := by
-    have h1 : HasDerivAt Real.smoothTransition (deriv Real.smoothTransition (u z)) (u z) :=
-      ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero _).hasDerivAt
-    have h2 : HasFDerivAt χ (ofRealCLM.comp
-        (deriv Real.smoothTransition (u z) • fderiv ℝ u z)) z :=
-      ofRealCLM.hasFDerivAt.comp z
-        (h1.comp_hasFDerivAt z (husm.differentiable one_ne_zero z).hasFDerivAt)
-    refine (norm_dbar_le χ z).trans ?_
-    rw [h2.fderiv]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    rw [ofRealCLM_norm, one_mul, norm_smul]
-  have hgrad (z : ℂ) (h : u z ∈ Icc (0 : ℝ) 1) (hz : ‖z‖ ≤ R) :
-      ‖fderiv ℝ u z‖ ≤ (D * K₀ / 2 + 2 * √K₀) / massRadius μ z := by
-    have hρ := hμ.massRadius_pos z
-    have hsq : 0 < √(S z) := Real.sqrt_pos.2 (hSpos z)
-    set N : ℂ →L[ℝ] ℝ := 2 • innerSL ℝ z with hN
-    set L := fderiv ℝ S z
-    have h1 : HasFDerivAt (fun w : ℂ ↦ R ^ 2 - ‖w‖ ^ 2) (-N) z :=
-      (hasStrictFDerivAt_norm_sq z).hasFDerivAt.const_sub _
-    have h2 : HasFDerivAt (fun w ↦ √(S w)) ((1 / (2 * √(S z))) • L) z :=
-      (hSsm.differentiable one_ne_zero z).hasFDerivAt.sqrt (hSpos z).ne'
-    have h3 : HasFDerivAt u (R⁻¹ • ((R ^ 2 - ‖z‖ ^ 2) • ((1 / (2 * √(S z))) • L) +
-        √(S z) • (-N))) z := by
-      simp only [hu, div_eq_inv_mul _ R]
-      exact (h1.mul h2).const_mul R⁻¹
-    have hN' : ‖N‖ ≤ 2 * R := by
-      rw [hN]
-      refine (norm_nsmul_le (n := 2) (a := innerSL ℝ z)).trans ?_
-      rw [innerSL_apply_norm]
-      push_cast
-      linarith
-    have hfac0 : 0 ≤ R ^ 2 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-    have hfac : R ^ 2 - ‖z‖ ^ 2 ≤ R / √(S z) := by
-      rw [le_div_iff₀ hsq]
-      have := h.2
-      rwa [hu, div_le_one hR0] at this
-    have hb : ‖fderiv ℝ u z‖ ≤ ‖L‖ / (2 * S z) + 2 * √(S z) := by
-      rw [h3.fderiv, norm_smul, norm_inv, Real.norm_of_nonneg hR0.le, inv_mul_le_iff₀ hR0]
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_smul, norm_smul, norm_neg, Real.norm_of_nonneg hfac0,
-        Real.norm_of_nonneg hsq.le, Real.norm_of_nonneg (by positivity)]
-      calc (R ^ 2 - ‖z‖ ^ 2) * (1 / (2 * √(S z)) * ‖L‖) + √(S z) * ‖N‖
-          ≤ R / √(S z) * (1 / (2 * √(S z)) * ‖L‖) + √(S z) * (2 * R) := by gcongr
-        _ = R * (‖L‖ / (2 * (√(S z) * √(S z))) + 2 * √(S z)) := by
-          field_simp
-        _ = R * (‖L‖ / (2 * S z) + 2 * √(S z)) := by
-          rw [Real.mul_self_sqrt (hSpos z).le]
-    have hLb : ‖L‖ ≤ D / massRadius μ z ^ 3 := (hDb μ hμ z).1
-    have h4 : ‖L‖ / (2 * S z) ≤ D * K₀ / 2 / massRadius μ z := by
-      rw [div_le_iff₀ (mul_pos two_pos (hSpos z))]
-      refine hLb.trans ?_
-      have h5 := mul_le_mul_of_nonneg_left (hK μ hμ z).1
-        (show 0 ≤ D * K₀ / massRadius μ z by positivity)
-      calc D / massRadius μ z ^ 3 = D * K₀ / massRadius μ z * (K₀⁻¹ / massRadius μ z ^ 2) := by
-            field_simp
-        _ ≤ D * K₀ / massRadius μ z * S z := h5
-        _ = D * K₀ / 2 / massRadius μ z * (2 * S z) := by ring
-    have h6 : √(S z) ≤ √K₀ / massRadius μ z := by
-      rw [Real.sqrt_le_left (by positivity), div_pow, Real.sq_sqrt hK0.le]
-      exact (hK μ hμ z).2
-    refine hb.trans ?_
-    rw [add_div, mul_div_assoc 2]
-    gcongr
+      ‖deriv Real.smoothTransition (u z)‖ * ‖fderiv ℝ u z‖ :=
+    norm_dbar_smoothTransition_comp_le (husm.differentiable one_ne_zero z)
+  have hgrad (z : ℂ) (h : u z ≤ 1) (hz : ‖z‖ ≤ R) :
+      ‖fderiv ℝ u z‖ ≤ (D * K₀ / 2 + 2 * √K₀) / massRadius μ z :=
+    norm_fderiv_sq_sub_mul_sqrt_div_le (hSsm.differentiable one_ne_zero z)
+      (hμ.massRadius_pos z) hK0 hD.le (hK μ hμ z).1 (hK μ hμ z).2 (hDb μ hμ z).1 hR0 hz h
   have hdne (z : ℂ) (h : dbar χ z ≠ 0) : u z ∈ Icc (0 : ℝ) 1 ∧ ‖z‖ ≤ R := by
-    constructor
-    · refine hMsupp _ fun h0 ↦ h (norm_le_zero_iff.1 ((hder z).trans ?_))
-      rw [h0, norm_zero, zero_mul]
-    · have : z ∈ tsupport χ := by_contra fun h' ↦
-        h (image_eq_zero_of_notMem_tsupport fun h'' ↦ h' (tsupport_dbar_subset χ h''))
-      exact mem_closedBall_zero_iff.1 (htsupp this)
+    refine ⟨hMsupp _ fun h0 ↦ h (norm_le_zero_iff.1 ((hder z).trans ?_)), ?_⟩
+    · rw [h0, norm_zero, zero_mul]
+    · exact mem_closedBall_zero_iff.1 (htsupp (by_contra fun h' ↦
+        h (dbar_eq_zero_of_notMem_tsupport h')))
   refine ⟨χ, hχsm, ?_, htsupp, ?_, fun z ↦ ?_, hout, fun z hz h ↦ ?_, fun z ↦ ?_,
     fun z h ↦ ?_⟩
   · exact (isCompact_closedBall (0 : ℂ) R).of_isClosed_subset (isClosed_tsupport _) htsupp
-  · filter_upwards [ball_mem_nhds a one_pos] with z hz
-    have h1 : m ≤ √(S z) := Real.sqrt_le_sqrt (hy (ball_subset_closedBall hz))
-    have h2 : ‖z‖ ≤ ‖a‖ + 1 := by
-      have := norm_le_norm_add_norm_sub' z a
-      rw [mem_ball, dist_eq_norm] at hz
-      linarith
-    have h3 : 1 ≤ u z := by
-      rw [hu, one_le_div hR0]
-      have h4 : R ≤ (R ^ 2 - ‖z‖ ^ 2) * m := by
-        have h5 : 2 ≤ R * m := (div_le_iff₀ hm0).1 hRm
-        have : ‖z‖ ≤ R / 2 := by linarith
-        have h7 : 3 / 4 * R ^ 2 ≤ R ^ 2 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-        have := mul_le_mul_of_nonneg_right h7 hm0.le
-        nlinarith
-      refine h4.trans (mul_le_mul_of_nonneg_left h1 ?_)
-      nlinarith [norm_nonneg z, norm_nonneg a]
-    simp only [hχ, Real.smoothTransition.one_of_one_le h3, ofReal_one, Pi.one_apply]
+  · filter_upwards [eventually_one_le_sq_sub_mul_sqrt_div hRa hm0.le
+      ((div_le_iff₀ hm0).1 hRm) fun z hz ↦ Real.sqrt_le_sqrt (hy (ball_subset_closedBall hz))]
+      with z (hz : 1 ≤ u z)
+    simp only [hχ, Real.smoothTransition.one_of_one_le hz, ofReal_one, Pi.one_apply]
   · simp only [hχ, norm_real, Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
     exact Real.smoothTransition.le_one _
   · refine hlayer z hz.le (le_of_not_ge fun h1 ↦ h ?_)
@@ -229,7 +258,7 @@ theorem exists_cutoff {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure
       positivity
     obtain ⟨h1, h2⟩ := hdne z h
     rw [mul_div_assoc]
-    exact (hder z).trans (mul_le_mul (hM _) (hgrad z h1 h2) (norm_nonneg _) hM0)
+    exact (hder z).trans (mul_le_mul (hM _) (hgrad z h1.2 h2) (norm_nonneg _) hM0)
   · obtain ⟨h1, h2⟩ := hdne z h
     exact hlayer z h2 h1.2
 
