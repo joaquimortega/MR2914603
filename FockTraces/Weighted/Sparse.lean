@@ -452,4 +452,179 @@ theorem exists_sparse_step (hT : HasStandardKernel T K C δ) :
   gcongr
   exact le_self_add.trans le_self_add
 
+/-- **Sparse domination.** On a square `Q` the function `|T(f 1_{Q*})|` is bounded by
+`C₀ ∑ ⟨|f|⟩_{P*} 1_P`, the sum being over a family of squares `P` which have pairwise disjoint
+subsets `E_P` of at least half their area. The squares are indexed by their generation. -/
+theorem exists_sparse_bound (hT : HasStandardKernel T K C δ) :
+    ∃ C₀ : ℝ≥0, ∀ (f : Lp ℂ 2 (volume : Measure ℂ)) (q : DSquare),
+      ∃ (S : Set (ℕ × DSquare)) (E : ℕ × DSquare → Set ℂ),
+      (∀ i, MeasurableSet (E i)) ∧ (∀ i, E i ⊆ dyadicSquare i.2) ∧ S.PairwiseDisjoint E ∧
+      (∀ i ∈ S, volume (dyadicSquare i.2) ≤ 2 * volume (E i)) ∧
+      ∀ᵐ x, x ∈ dyadicSquare q → ‖T (cutStar f q) x‖ₑ ≤
+        C₀ * ∑' i : S, (dyadicSquare i.val.2).indicator (fun _ ↦ starAverage f i.val.2) x := by
+  obtain ⟨C₀, hstep⟩ := exists_sparse_step hT
+  refine ⟨C₀, fun f q ↦ ?_⟩
+  choose ch hch hdisj hsum hae using hstep f
+  -- the generations of squares, and their unions
+  set G : ℕ → Set DSquare := fun k ↦ Nat.rec {q} (fun _ s ↦ ⋃ p ∈ s, ch p) k with hG
+  have hG0 : G 0 = {q} := rfl
+  have hGs (k : ℕ) : G (k + 1) = ⋃ p ∈ G k, ch p := rfl
+  clear_value G
+  set U : ℕ → Set ℂ := fun k ↦ ⋃ p ∈ G k, dyadicSquare p with hU
+  have hUm (k : ℕ) : MeasurableSet (U k) :=
+    .biUnion (Set.to_countable _) fun p _ ↦ measurableSet_dyadicSquare p
+  have hGd (k : ℕ) : (G k).PairwiseDisjoint dyadicSquare := by
+    induction k with
+    | zero =>
+      rw [hG0]
+      exact pairwiseDisjoint_singleton _ _
+    | succ k ih =>
+      rw [hGs]
+      intro p hp p' hp' hne
+      obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
+      obtain ⟨r', hr', hpr'⟩ := mem_iUnion₂.1 hp'
+      rcases eq_or_ne r r' with rfl | hrr
+      · exact hdisj r hpr hpr' hne
+      · exact (ih hr hr' hrr).mono (hch r p hpr).1 (hch r' p' hpr').1
+  have hUanti : Antitone U := by
+    refine antitone_nat_of_succ_le fun k x hx ↦ ?_
+    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hx
+    rw [hGs] at hp
+    obtain ⟨r, hr, hpr⟩ := mem_iUnion₂.1 hp
+    exact mem_biUnion hr ((hch r p hpr).1 hxp)
+  -- the part of a square covered by the next generation is covered by its children
+  have hinter (k : ℕ) (p : DSquare) (hp : p ∈ G k) :
+      volume (dyadicSquare p ∩ U (k + 1)) ≤ volume (dyadicSquare p) / 2 := by
+    have hsub : dyadicSquare p ∩ U (k + 1) ⊆ ⋃ r ∈ ch p, dyadicSquare r := by
+      rintro x ⟨hxp, hxU⟩
+      obtain ⟨r, hr, hxr⟩ := mem_iUnion₂.1 hxU
+      rw [hGs] at hr
+      obtain ⟨p', hp', hrp'⟩ := mem_iUnion₂.1 hr
+      rcases eq_or_ne p p' with rfl | hne
+      · exact mem_biUnion hrp' hxr
+      · exact (disjoint_left.1 (hGd k hp hp' hne) hxp ((hch p' r hrp').1 hxr)).elim
+    exact (measure_mono hsub).trans
+      ((measure_biUnion_le _ (Set.to_countable _) _).trans (hsum p))
+  have hUvol (k : ℕ) : volume (U k) ≤ 2⁻¹ ^ k * volume (dyadicSquare q) := by
+    induction k with
+    | zero => simp [hU, hG0]
+    | succ k ih =>
+      have hsub : U (k + 1) ⊆ ⋃ p ∈ G k, dyadicSquare p ∩ U (k + 1) := fun x hx ↦ by
+        obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hUanti (Nat.le_succ k) hx)
+        exact mem_biUnion hp ⟨hxp, hx⟩
+      calc volume (U (k + 1))
+          ≤ ∑' p : G k, volume (dyadicSquare p ∩ U (k + 1)) :=
+            (measure_mono hsub).trans (measure_biUnion_le _ (Set.to_countable _) _)
+        _ ≤ ∑' p : G k, 2⁻¹ * volume (dyadicSquare p) := by
+            refine tsum_le_tsum fun p ↦ (hinter k p p.property).trans_eq ?_
+            rw [ENNReal.div_eq_inv_mul]
+        _ = 2⁻¹ * volume (U k) := by
+            rw [ENNReal.tsum_mul_left, hU,
+              measure_biUnion (Set.to_countable _) (hGd k) fun p _ ↦ measurableSet_dyadicSquare p]
+        _ ≤ 2⁻¹ * (2⁻¹ ^ k * volume (dyadicSquare q)) := by gcongr
+        _ = 2⁻¹ ^ (k + 1) * volume (dyadicSquare q) := by rw [pow_succ']; ring
+  have hnull : ∀ᵐ x, ∃ n, x ∉ U n := by
+    have h0 : volume (⋂ n, U n) = 0 := by
+      have hlim : Filter.Tendsto (fun k : ℕ ↦ (2⁻¹ : ℝ≥0∞) ^ k * volume (dyadicSquare q))
+          Filter.atTop (nhds 0) := by
+        have h := ENNReal.Tendsto.mul_const (b := volume (dyadicSquare q))
+          (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+            (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2)))
+          (.inr (volume_dyadicSquare_ne_top q))
+        rwa [zero_mul] at h
+      exact nonpos_iff_eq_zero.1 (ge_of_tendsto' hlim fun k ↦
+        (measure_mono (iInter_subset _ k)).trans (hUvol k))
+    filter_upwards [compl_mem_ae_iff.2 h0] with x hx
+    simpa using hx
+  refine ⟨{i | i.2 ∈ G i.1}, fun i ↦ dyadicSquare i.2 \ U (i.1 + 1),
+    fun i ↦ (measurableSet_dyadicSquare _).diff (hUm _), fun i ↦ sdiff_subset, ?_, ?_, ?_⟩
+  · have key : ∀ k p k' p', p ∈ G k → p' ∈ G k' → k < k' →
+        Disjoint (dyadicSquare p \ U (k + 1)) (dyadicSquare p' \ U (k' + 1)) := by
+      intro k p k' p' _ hp' hlt
+      refine disjoint_left.2 fun x hx hx' ↦ hx.2 (hUanti (Nat.succ_le_of_lt hlt) ?_)
+      exact mem_biUnion hp' hx'.1
+    rintro ⟨k, p⟩ hp ⟨k', p'⟩ hp' hne
+    rcases lt_trichotomy k k' with hlt | rfl | hlt
+    · exact key k p k' p' hp hp' hlt
+    · exact (hGd k hp hp' fun h ↦ hne (Prod.ext rfl h)).mono sdiff_subset sdiff_subset
+    · exact (key k' p' k p hp' hp hlt).symm
+  · rintro ⟨k, p⟩ hp
+    set V := volume (dyadicSquare p)
+    have h1 : V ≤ V / 2 + volume (dyadicSquare p \ U (k + 1)) := by
+      refine (measure_le_inter_add_sdiff volume (dyadicSquare p) (U (k + 1))).trans ?_
+      exact add_le_add (hinter k p hp) le_rfl
+    have h2 : V / 2 ≤ volume (dyadicSquare p \ U (k + 1)) := by
+      refine (ENNReal.add_le_add_iff_left
+        (ENNReal.div_ne_top (volume_dyadicSquare_ne_top p) two_ne_zero)).1 ?_
+      rwa [ENNReal.add_halves]
+    calc V = V / 2 + V / 2 := (ENNReal.add_halves V).symm
+      _ ≤ _ := by
+        rw [two_mul]
+        exact add_le_add h2 h2
+  have hall : ∀ᵐ x, ∀ p, x ∈ dyadicSquare p →
+      (∀ r ∈ ch p, x ∈ dyadicSquare r →
+        ‖T (cutStar f p) x‖ₑ ≤ ‖T (cutStar f r) x‖ₑ + C₀ * starAverage f p) ∧
+      ((∀ r ∈ ch p, x ∉ dyadicSquare r) → ‖T (cutStar f p) x‖ₑ ≤ C₀ * starAverage f p) :=
+    ae_all_iff.2 hae
+  filter_upwards [hall, hnull] with x hx ⟨n, hn⟩ hxq
+  -- the contribution of a generation
+  set A : ℕ → ℝ≥0∞ := fun k ↦
+    ∑' p : G k, (dyadicSquare p).indicator (fun _ ↦ starAverage f p) x
+  set R : ℕ → ℝ≥0∞ := fun k ↦
+    ∑' p : G k, (dyadicSquare p).indicator (fun y ↦ ‖T (cutStar f p) y‖ₑ) x
+  have hstepR (k : ℕ) : R k ≤ C₀ * A k + R (k + 1) := by
+    by_cases hxU : x ∈ U k
+    swap
+    · refine le_of_eq_of_le (tsum_eq_zero_iff.2 fun p ↦ ?_) zero_le
+      exact indicator_of_notMem (fun h ↦ hxU (mem_biUnion p.property h)) _
+    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 hxU
+    have hRk : R k = ‖T (cutStar f p) x‖ₑ := by
+      refine (tsum_eq_single (⟨p, hp⟩ : G k) fun p' hp' ↦ ?_).trans (indicator_of_mem hxp _)
+      refine indicator_of_notMem (fun h ↦ ?_) _
+      exact disjoint_left.1 (hGd k p'.property hp fun e ↦ hp' (Subtype.ext e)) h hxp
+    have hAk : starAverage f p ≤ A k := by
+      refine le_of_eq_of_le ?_ (le_tsum
+        (fun p : G k ↦ (dyadicSquare p).indicator (fun _ ↦ starAverage f p) x)
+        ⟨p, hp⟩)
+      exact (indicator_of_mem (f := fun _ ↦ starAverage f p) hxp).symm
+    rw [hRk]
+    by_cases hc : ∃ r ∈ ch p, x ∈ dyadicSquare r
+    · obtain ⟨r, hr, hxr⟩ := hc
+      have hr' : r ∈ G (k + 1) := by
+        rw [hGs]
+        exact mem_biUnion hp hr
+      have hRr : ‖T (cutStar f r) x‖ₑ ≤ R (k + 1) := by
+        refine le_of_eq_of_le ?_ (le_tsum (fun p : G (k + 1) ↦
+          (dyadicSquare p).indicator (fun y ↦ ‖T (cutStar f p) y‖ₑ) x)
+          ⟨r, hr'⟩)
+        exact (indicator_of_mem (f := fun y ↦ ‖T (cutStar f r) y‖ₑ) hxr).symm
+      refine ((hx p hxp).1 r hr hxr).trans ?_
+      rw [add_comm]
+      exact add_le_add (mul_le_mul_right hAk _) hRr
+    · push Not at hc
+      exact ((hx p hxp).2 hc).trans ((mul_le_mul_right hAk _).trans le_self_add)
+  have hiter (m : ℕ) : ‖T (cutStar f q) x‖ₑ ≤ C₀ * ∑ k ∈ Finset.range m, A k + R m := by
+    induction m with
+    | zero =>
+      have h0 : R 0 = ‖T (cutStar f q) x‖ₑ := by
+        have hq : q ∈ G 0 := by simp [hG0]
+        refine (tsum_eq_single (⟨q, hq⟩ : G 0) fun p hp ↦ ?_).trans (indicator_of_mem hxq _)
+        have h : (p : DSquare) ∈ ({q} : Set DSquare) := hG0 ▸ p.property
+        exact (hp (Subtype.ext h)).elim
+      simp [h0]
+    | succ m ih =>
+      refine ih.trans ((add_le_add le_rfl (hstepR m)).trans_eq ?_)
+      rw [Finset.sum_range_succ, mul_add, add_assoc]
+  have hRn : R n = 0 :=
+    tsum_eq_zero_iff.2 fun p ↦ indicator_of_notMem (fun h ↦ hn (mem_biUnion p.property h)) _
+  refine (hiter n).trans ?_
+  rw [hRn, add_zero]
+  gcongr
+  refine (sum_le_tsum _).trans_eq ?_
+  refine Eq.trans ?_ ((Equiv.subtypeProdEquivSigmaSubtype fun k p ↦ p ∈ G k).symm.tsum_eq
+    fun i : {i : ℕ × DSquare // i.2 ∈ G i.1} ↦
+      (dyadicSquare i.val.2).indicator (fun _ ↦ starAverage f i.val.2) x)
+  exact (tsum_sigma' fun c : (k : ℕ) × G k ↦
+    (dyadicSquare c.2.val).indicator (fun _ ↦ starAverage f c.2.val) x).symm
+
 end FockTraces
