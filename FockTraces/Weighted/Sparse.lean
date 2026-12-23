@@ -24,8 +24,8 @@ Differences from the written proof, none of them in the statement proved.
   auxiliary point `x'`; all the discs of radius at least `8ℓ_P` about this centre contain `x'`.
 * One constant `A` serves for the bad sets of `Q` and of its children.
 * The case `⟨|f|⟩_{Q*} = 0`, in which the weak type estimate says nothing, is treated separately.
-* The sparse family is indexed by pairs (generation, square), and `E_P` is `P` minus the union of the
-  next generation; it is not needed that different generations have different squares.
+* The sparse family is indexed by pairs (generation, square), and `E_P` is `P` minus the union of
+  the next generation; it is not needed that different generations have different squares.
 -/
 
 open MeasureTheory Metric Set Complex TauCeti
