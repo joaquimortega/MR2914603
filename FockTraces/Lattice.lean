@@ -32,6 +32,9 @@ Euclidean form of the definition of a multiplier, and the cells
   `WeightedFock.phiDist_global`, without distinguishing near and far points.
 * In the comparison `d_φ(z, Λ) ≃ d(z, Λ)/ρ(z)` no nearest point is needed: for a far point `λ`
   one compares with the point given by density.
+* The inclusion `D^{δ₁}(λ) ⊆ Q_λ` uses the separation of `Λ` for `d_φ`
+  (`MMO.isRhoSeparated_iff_rhoDist`) and the triangle inequality, instead of a Euclidean lower
+  bound for `|z - λ'|`.
 * In the last clause of `IsMultiplier.exists_cell_bounds` the hypothesis `λ ≠ λ'` is not needed
   (the inequality is trivial for `λ = λ'`).
 -/
