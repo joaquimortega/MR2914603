@@ -376,6 +376,17 @@ private lemma norm_mul_exp_le_of_zero (ha : g a = 0) {C A : ℝ} {z : ℂ} (hC :
     _ ≤ C * (‖z - a‖ * (A / massRadius μ a)) := by gcongr
     _ = _ := by ring
 
+/-- The constants of the three terms of `f_a` on a cell. -/
+private lemma add_le_mul_add_add {K c₁ c₂ t S X P Y : ℝ} (hX : 0 ≤ X) (hP : 0 ≤ P) (hY : 0 ≤ Y)
+    (ht : 0 ≤ t) (hS : 0 ≤ S) (hc₂ : 0 ≤ c₂) (h₁ : c₁ ≤ K) (h₂ : c₂ * (1 + t + S) ≤ K) :
+    c₁ * X + c₂ * (t * Y + S * P) ≤ K * (X + P + Y) := by
+  have h : t * Y + S * P ≤ (1 + t + S) * (P + Y) := by nlinarith
+  calc c₁ * X + c₂ * (t * Y + S * P) ≤ K * X + c₂ * ((1 + t + S) * (P + Y)) := by gcongr
+    _ ≤ K * X + K * (P + Y) := by
+        rw [← mul_assoc c₂]
+        gcongr
+    _ = K * (X + P + Y) := by ring
+
 /-- On the cell of `a ∈ Λ`,
 `|f_a| e^{-φ} ≲ |d_a|/ρ(a) + ∑_{j<N} ρ(a)^j |σ_j| + ρ(a)^N ∑_{λ≠a} |d_λ|/|λ - a|^{N+1}`. -/
 lemma exists_norm_lagrangeSum_le (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g)
@@ -459,14 +470,8 @@ lemma exists_norm_lagrangeSum_le (hφ : IsDoublingWeight φ μ) (hg : IsMultipli
     _ = ‖d a / (z - a)‖ * (‖g z‖ * Real.exp (-φ z)) + (‖g z‖ * Real.exp (-φ z)) *
           (‖tailSeries g d a N z‖ + ‖∑ j ∈ Finset.range N, σ j * (z - a) ^ j‖) := by ring
     _ ≤ C₀ * A * X + C₀ * A * R₁ * (R₁ ^ N * C * Y + S * Sg1) := by gcongr
-    _ ≤ K * X + C₀ * A * R₁ * ((1 + R₁ ^ N * C + S) * (Sg1 + Y)) := by
-        have : 0 ≤ R₁ ^ N * C := by positivity
-        gcongr
-        nlinarith
-    _ ≤ K * X + K * (Sg1 + Y) := by
-        rw [← mul_assoc (C₀ * A * R₁)]
-        gcongr
-    _ = K * (X + Sg1 + Y) := by ring
+    _ ≤ K * (X + Sg1 + Y) :=
+        add_le_mul_add_add hX hSg10 hY0 (by positivity) hS0 (by positivity) hK₁ hK₂
 
 end Cell
 
