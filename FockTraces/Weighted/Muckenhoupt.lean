@@ -15,6 +15,11 @@ public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 For `w ∈ A_p` which is not a.e. zero, the functions `W = w` and `v = w^{-1/(p-1)}`, with values in
 `[0, ∞]`, are weights which are finite and positive on every disc, and the measures `W dm` and
 `v dm` are doubling.  Also the `L^p` bound of the uncentred maximal function of a doubling measure.
+
+These are the facts on `A_p` weights used in the proof of the weighted bound of Calderón–Zygmund
+operators (Stein, *Harmonic analysis*, Ch. V) and of the absolute convergence in Theorem 15.
+The proofs use Hölder's inequality and, for the maximal function, Marcinkiewicz interpolation
+between the weak type `(1,1)` and `L^∞` bounds.
 -/
 
 open MeasureTheory Metric Set Complex TauCeti
@@ -50,6 +55,54 @@ private theorem laverage_mul_rpow {p : ℝ} (hp : 1 < p) {x y V : ℝ≥0∞} (h
     ENNReal.div_eq_inv_mul, ENNReal.mul_inv (.inl hV) (.inl hV')]
   ring
 
+/-- A weight which satisfies the averaged `A_p` condition on the discs about the origin, and
+which is not a.e. zero, is positive a.e. -/
+private theorem ae_ne_zero_of_laverage_mul_le {p : ℝ} (hp : 1 < p) {W : ℂ → ℝ≥0∞}
+    (hWm : Measurable W) {A : ℝ≥0∞} (hA : A ≠ ∞)
+    (hap : ∀ (a : ℂ) (r : ℝ), 0 < r → (∫⁻ z in ball a r, W z) / volume (ball a r) *
+      ((∫⁻ z in ball a r, W z ^ (-(1 / (p - 1)))) / volume (ball a r)) ^ (p - 1) ≤ A)
+    (hP : volume {z | W z ≠ 0} ≠ 0) : ∀ᵐ z, W z ≠ 0 := by
+  by_contra h0
+  have hZ : volume {z | W z = 0} ≠ 0 := by
+    rw [ae_iff] at h0
+    simpa only [not_not] using h0
+  have hex (s : Set ℂ) (hs : volume s ≠ 0) : ∀ᶠ n : ℕ in Filter.atTop,
+      volume (s ∩ ball 0 n) ≠ 0 := by
+    have h : ∃ n : ℕ, volume (s ∩ ball 0 n) ≠ 0 := by
+      by_contra! h
+      refine hs ?_
+      rw [← inter_univ s, ← iUnion_ball_nat (0 : ℂ), inter_iUnion]
+      exact measure_iUnion_null h
+    obtain ⟨n, hn⟩ := h
+    filter_upwards [Filter.eventually_ge_atTop n] with m hm h0
+    exact hn (measure_mono_null
+      (inter_subset_inter_right _ (ball_subset_ball (Nat.cast_le.2 hm))) h0)
+  obtain ⟨n, ⟨hnZ, hnP⟩, hn0⟩ :=
+    (((hex _ hZ).and (hex _ hP)).and (Filter.eventually_gt_atTop 0)).exists
+  have hr : (0 : ℝ) < n := Nat.cast_pos.2 hn0
+  set B := ball (0 : ℂ) n
+  have h1 : ∫⁻ z in B, W z ≠ 0 := by
+    intro h
+    rw [lintegral_eq_zero_iff hWm] at h
+    refine hnP ?_
+    rw [← Measure.restrict_apply' measurableSet_ball]
+    exact ae_iff.1 h
+  have h2 : ∫⁻ z in B, W z ^ (-(1 / (p - 1))) = ∞ := by
+    refine top_unique ?_
+    have hZm : MeasurableSet {z | W z = 0} := hWm (measurableSet_singleton 0)
+    calc (∞ : ℝ≥0∞) = ∫⁻ _ in {z | W z = 0} ∩ B, ∞ := by
+          rw [setLIntegral_const, ENNReal.top_mul hnZ]
+      _ ≤ ∫⁻ z in {z | W z = 0} ∩ B, W z ^ (-(1 / (p - 1))) := by
+          refine setLIntegral_mono' (hZm.inter measurableSet_ball) fun z hz ↦ ?_
+          rw [hz.1, ENNReal.zero_rpow_of_neg]
+          exact neg_lt_zero.2 (one_div_pos.2 (by linarith))
+      _ ≤ _ := lintegral_mono_set inter_subset_right
+  have h := hap 0 n hr
+  rw [h2, ENNReal.top_div_of_ne_top measure_ball_lt_top.ne,
+    ENNReal.top_rpow_of_pos (by linarith), ENNReal.mul_top
+      (ENNReal.div_ne_zero.2 ⟨h1, measure_ball_lt_top.ne⟩)] at h
+  exact hA (top_unique h)
+
 /-- An `A_p` weight is either zero a.e. or has a representative which is positive a.e. -/
 theorem exists_apWeight {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenhoupt p w) :
     (∀ᵐ z, w z = 0) ∨
@@ -80,55 +133,13 @@ theorem exists_apWeight {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenh
     filter_upwards [hae] with z hz
     rw [hz]
   have hpos : ∀ᵐ z, W z ≠ 0 := by
-    by_contra h0
-    have hZ : volume {z | W z = 0} ≠ 0 := by
-      rw [ae_iff] at h0
-      simpa only [not_not] using h0
-    have hP : volume {z | W z ≠ 0} ≠ 0 := by
-      intro h
-      refine hnz ?_
-      have h' : ∀ᵐ z, W z = 0 := by
-        rw [ae_iff]
-        exact h
-      filter_upwards [h', hae] with z hz hz'
-      rw [hz, ENNReal.ofReal_eq_zero] at hz'
-      exact le_antisymm hz' (hw0 z)
-    have hex (s : Set ℂ) (hs : volume s ≠ 0) : ∀ᶠ n : ℕ in Filter.atTop,
-        volume (s ∩ ball 0 n) ≠ 0 := by
-      have h : ∃ n : ℕ, volume (s ∩ ball 0 n) ≠ 0 := by
-        by_contra! h
-        refine hs (measure_mono_null (fun z hz ↦ ?_) (measure_iUnion_null h))
-        obtain ⟨n, hn⟩ := exists_nat_gt ‖z‖
-        exact mem_iUnion.2 ⟨n, hz, by simpa using hn⟩
-      obtain ⟨n, hn⟩ := h
-      filter_upwards [Filter.eventually_ge_atTop n] with m hm h0
-      exact hn (measure_mono_null
-        (inter_subset_inter_right _ (ball_subset_ball (Nat.cast_le.2 hm))) h0)
-    obtain ⟨n, ⟨hnZ, hnP⟩, hn0⟩ :=
-      (((hex _ hZ).and (hex _ hP)).and (Filter.eventually_gt_atTop 0)).exists
-    have hr : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-    set B := ball (0 : ℂ) n
-    have h1 : ∫⁻ z in B, W z ≠ 0 := by
-      intro h
-      rw [lintegral_eq_zero_iff hWm] at h
-      refine hnP ?_
-      rw [← Measure.restrict_apply' measurableSet_ball]
-      exact ae_iff.1 h
-    have h2 : ∫⁻ z in B, W z ^ (-(1 / (p - 1))) = ∞ := by
-      refine top_unique ?_
-      have hZm : MeasurableSet {z | W z = 0} := hWm (measurableSet_singleton 0)
-      calc (∞ : ℝ≥0∞) = ∫⁻ _ in {z | W z = 0} ∩ B, ∞ := by
-            rw [setLIntegral_const, ENNReal.top_mul hnZ]
-        _ ≤ ∫⁻ z in {z | W z = 0} ∩ B, W z ^ (-(1 / (p - 1))) := by
-            refine setLIntegral_mono' (hZm.inter measurableSet_ball) fun z hz ↦ ?_
-            rw [hz.1, ENNReal.zero_rpow_of_neg]
-            exact neg_lt_zero.2 (one_div_pos.2 (by linarith))
-        _ ≤ _ := lintegral_mono_set inter_subset_right
-    have h := hap 0 n hr
-    rw [h2, ENNReal.top_div_of_ne_top measure_ball_lt_top.ne,
-      ENNReal.top_rpow_of_pos (by linarith), ENNReal.mul_top
-        (ENNReal.div_ne_zero.2 ⟨h1, measure_ball_lt_top.ne⟩)] at h
-    exact ENNReal.coe_ne_top (top_unique h)
+    refine ae_ne_zero_of_laverage_mul_le hp hWm ENNReal.coe_ne_top hap fun h ↦ hnz ?_
+    have h' : ∀ᵐ z, W z = 0 := by
+      rw [ae_iff]
+      exact h
+    filter_upwards [h', hae] with z hz hz'
+    rw [hz, ENNReal.ofReal_eq_zero] at hz'
+    exact le_antisymm hz' (hw0 z)
   refine ⟨W, ⟨hWm, fun _ ↦ ENNReal.ofReal_ne_top, hpos, hfin, A, fun a r hr ↦ ?_⟩, hae⟩
   have hV : volume (ball a r) ≠ 0 := (measure_ball_pos volume a hr).ne'
   have hV' : volume (ball a r) ≠ ∞ := measure_ball_lt_top.ne
@@ -165,22 +176,15 @@ theorem dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (z : ℂ) : dual p W z ≠ 
 /-- Every disc has positive `W`-mass. -/
 theorem setLIntegral_ball_ne_zero (h : ApWeight p W) (a : ℂ) {r : ℝ} (hr : 0 < r) :
     ∫⁻ z in ball a r, W z ≠ 0 := by
-  intro h0
-  rw [lintegral_eq_zero_iff h.measurable] at h0
-  have h1 : ∀ᵐ _ ∂volume.restrict (ball a r), False := by
-    filter_upwards [h0, ae_restrict_of_ae h.ae_ne_zero] with _ hz hz' using hz' hz
-  rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h1
-  exact (measure_ball_pos volume a hr).ne' h1
+  have hs : volume (Function.support W)ᶜ = 0 := mem_ae_iff.1 h.ae_ne_zero
+  rw [← pos_iff_ne_zero, setLIntegral_pos_iff h.measurable, inter_comm, measure_inter_conull hs]
+  exact measure_ball_pos volume a hr
 
-/-- Every disc has positive `v`-mass. -/
-theorem setLIntegral_ball_dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (a : ℂ) {r : ℝ}
+private theorem setLIntegral_ball_dual_ne_zero (h : ApWeight p W) (hp : 1 < p) (a : ℂ) {r : ℝ}
     (hr : 0 < r) : ∫⁻ z in ball a r, dual p W z ≠ 0 := by
-  intro h0
-  rw [lintegral_eq_zero_iff h.measurable_dual] at h0
-  have h1 : ∀ᵐ _ ∂volume.restrict (ball a r), False := by
-    filter_upwards [h0] with z hz using h.dual_ne_zero hp z hz
-  rw [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at h1
-  exact (measure_ball_pos volume a hr).ne' h1
+  rw [← pos_iff_ne_zero, setLIntegral_pos_iff h.measurable_dual, inter_comm,
+    show Function.support (dual p W) = univ from eq_univ_of_forall (h.dual_ne_zero hp), inter_univ]
+  exact measure_ball_pos volume a hr
 
 /-- Every disc has finite `v`-mass. -/
 theorem setLIntegral_ball_dual_ne_top (h : ApWeight p W) (hp : 1 < p) (a : ℂ) (r : ℝ) :
@@ -198,7 +202,7 @@ theorem setLIntegral_ball_dual_ne_top (h : ApWeight p W) (hp : 1 < p) (a : ℂ) 
     (ENNReal.rpow_ne_top_of_nonneg (by linarith) measure_ball_lt_top.ne) (top_unique h1)
 
 /-- Hölder's inequality: `|E|^p ≤ W(E) v(E)^{p-1}`. -/
-theorem volume_rpow_le (h : ApWeight p W) (hp : 1 < p) (E : Set ℂ) :
+private theorem volume_rpow_le (h : ApWeight p W) (hp : 1 < p) (E : Set ℂ) :
     volume E ^ p ≤ (∫⁻ z in E, W z) * (∫⁻ z in E, dual p W z) ^ (p - 1) := by
   have hp0 : 0 < p := by linarith
   have hp1 : p - 1 ≠ 0 := by linarith
