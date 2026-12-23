@@ -7,3 +7,14 @@ public import MarcoMassanedaOrtega.Examples
 public import MarcoMassanedaOrtega.Separated
 public import MarcoMassanedaOrtega.Fock
 public import MarcoMassanedaOrtega.MultiplierBasic
+public import MarcoMassanedaOrtega.Partition.Rectangles
+public import MarcoMassanedaOrtega.Partition.Coarse
+public import MarcoMassanedaOrtega.Partition.Fine
+public import MarcoMassanedaOrtega.Partition
+public import MarcoMassanedaOrtega.CellPotentials.Geometry
+public import MarcoMassanedaOrtega.CellPotentials.Kernel
+public import MarcoMassanedaOrtega.CellPotentials.Tame
+public import MarcoMassanedaOrtega.CellPotentials
+public import MarcoMassanedaOrtega.Discretization.OneCell
+public import MarcoMassanedaOrtega.Discretization
+public import MarcoMassanedaOrtega.MultiplierExistence
