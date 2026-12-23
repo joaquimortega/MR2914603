@@ -16,12 +16,12 @@ The inequalities (4), (5) and (6), and the decay of `|f| e^{-φ}`.  In terms of
 
 ## Implementation notes
 
-* SIMPLIFICATION: for the decay of `|f| e^{-φ}`, the bound `ρ(z) ≤ C |z|^β`, `β < 1`, is not used.
-  That the discs `D(z)` leave every compact set follows from the comparability of `ρ(z)` and
-  `ρ(w)`, `w ∈ D(z)`, and the boundedness of `ρ` on compact sets.
-* In `exists_tsum_quotient_lt_top` the lower bound `|g(Z_b)| ≳ e^{φ(Z_b)}` is read off the
-  Euclidean bounds of the multiplier (`d(Z_b, Λ) ≥ δ ρ(b)`), and (4) is applied to `{Z_b}`
-  directly, without going through `d_φ`.
+* For the decay of `|f| e^{-φ}`, the local Bessel inequality is used in its one-disc form
+  (`MMO.lemma19a`), and the tail of the integral is that of the finite measure
+  `|f e^{-φ}|^p dσ`.
+* SIMPLIFICATION (not used): the bound `ρ(z) ≤ C |z|^β`, `β < 1`, is not needed there.  That the
+  discs `D(z)` leave every compact set follows from the comparability of `ρ(z)` and `ρ(w)`,
+  `w ∈ D(z)`, and the boundedness of `ρ` on compact sets.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
@@ -154,7 +154,10 @@ theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
   obtain ⟨Cd, hd⟩ := hφ.doubling
   obtain ⟨Cd', hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨C₀, -, h19⟩ := lemma19a Cd 1 one_pos
-  obtain ⟨A, hA, hcomp⟩ := exists_massRadius_comparable hμ 1
+  obtain ⟨A, -, hcomp⟩ := exists_massRadius_comparable hμ 1
+  obtain ⟨t, ht⟩ := exists_isLemma3Exponent Cd'
+  have ht' : IsLemma3Exponent μ t := ht μ hμ
+  obtain ⟨A', -, h3⟩ := IsLemma3Exponent.exists_massRadius_le hμ ht' one_pos
   have hp0 : 0 < p := by linarith
   set P : ℝ≥0∞ := ENNReal.ofReal p with hP
   have hP1 : 1 ≤ P := by rw [hP, ← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp
@@ -193,21 +196,33 @@ theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
       (Or.inr ENNReal.ofReal_ne_top)
     rwa [mul_zero] at h2
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) n).exists_bound_of_continuousOn
-    hμ.continuous_massRadius.continuousOn
-  filter_upwards [(tendsto_norm_cocompact_atTop (E := ℂ)).eventually_gt_atTop ((n : ℝ) + A * M)]
-    with z hz
+  -- `ρ(z) ≤ |z|/2` for `|z|` large, since `ρ(z) ≤ C |z|^{1-t}`
+  set B : ℝ := A' * massRadius μ 0 ^ t with hB
+  have hsmall : ∀ᶠ r : ℝ in atTop, B * r ^ (1 - t) ≤ r / 2 := by
+    filter_upwards [(tendsto_rpow_atTop ht'.1).eventually_ge_atTop (2 * B), eventually_gt_atTop 0]
+      with r hr hr0
+    have e : r ^ t * r ^ (1 - t) = r := by
+      rw [← Real.rpow_add hr0, add_sub_cancel, Real.rpow_one]
+    have := mul_le_mul_of_nonneg_right hr (Real.rpow_nonneg hr0.le (1 - t))
+    rw [e] at this
+    linarith
+  have hnorm := tendsto_norm_cocompact_atTop (E := ℂ)
+  filter_upwards [hnorm.eventually_gt_atTop (2 * (n : ℝ)),
+    hnorm.eventually_gt_atTop (A * massRadius μ 0), hnorm.eventually hsmall] with z hz hz0 hzs
+  have hρz : massRadius μ z ≤ ‖z‖ / 2 := by
+    rcases le_or_gt (massRadius μ z) (dist z 0) with h | h
+    · have h' := h3 z 0 (by rwa [one_mul])
+      rw [dist_zero_right, ← mul_assoc, ← hB] at h'
+      exact h'.trans hzs
+    · have h' := (hcomp z 0 (by rw [one_mul]; exact h.le)).2
+      rw [dist_zero_right] at h
+      linarith
   have hsub : rhoBall μ z 1 ⊆ {w | (n : ℝ) ≤ ‖w‖} := by
     intro w hw
     rw [rhoBall, one_mul, mem_ball'] at hw
-    by_contra hwn
-    rw [mem_ofPred_eq, not_le] at hwn
-    have h1 := (hcomp z w (by rw [one_mul]; exact hw.le)).2
-    have h2 : massRadius μ w ≤ M :=
-      (le_abs_self _).trans (hM w (by rw [mem_closedBall, dist_zero_right]; exact hwn.le))
-    have h3 : ‖z‖ ≤ ‖w‖ + dist z w := by
+    have h : ‖z‖ ≤ ‖w‖ + dist z w := by
       rw [dist_eq_norm]; exact norm_le_norm_add_norm_sub' z w
-    have h4 : massRadius μ z ≤ A * M := h1.trans (mul_le_mul_of_nonneg_left h2 (by linarith))
+    change (n : ℝ) ≤ ‖w‖
     linarith
   have h := h19 φ μ hφ hd P hP1 f z hf.1.differentiableOn
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hP0 hPt hFc.aestronglyMeasurable, hPr] at h
