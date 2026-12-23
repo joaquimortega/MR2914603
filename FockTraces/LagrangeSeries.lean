@@ -371,6 +371,35 @@ lemma hasPVSum_tailSeries (hg : Differentiable ℂ g)
 
 end Series
 
+/-! ## Zero sets of multipliers -/
+
+section Multiplier
+
+variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+
+lemma IsMultiplier.finite_inter_ball (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g)
+    (R : ℝ) : (zeroSet g ∩ ball 0 R).Finite := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  exact (finite_inter_closedBall hμ hg.separated 0 R).subset
+    (inter_subset_inter_right _ ball_subset_closedBall)
+
+lemma IsMultiplier.countable_zeroSet (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) :
+    (zeroSet g).Countable := by
+  refine (countable_iUnion fun n : ℕ ↦ (hg.finite_inter_ball hφ n).countable).mono fun z hz ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖z‖
+  exact mem_iUnion.2 ⟨n, hz, mem_ball_zero_iff.2 hn⟩
+
+lemma IsMultiplier.deriv_ne_zero (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) {l : ℂ}
+    (hl : l ∈ zeroSet g) : deriv g l ≠ 0 := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨C, R, δ, B⟩ := hg.exists_bounds hφ
+  have hρ := hμ.massRadius_pos l
+  have : 0 < C := zero_lt_one.trans_le B.one_le
+  have h : 0 < C⁻¹ * (Real.exp (φ l) / massRadius μ l) := by positivity
+  exact norm_pos_iff.1 (h.trans_le (B.le_deriv l hl))
+
+end Multiplier
+
 /-! ## The bound on a cell -/
 
 /-- On the cell of `a ∈ Λ`,
