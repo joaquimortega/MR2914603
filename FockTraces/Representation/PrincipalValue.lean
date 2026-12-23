@@ -5,19 +5,69 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FockTraces.Defs
+public import FockTraces.Lattice
 
 /-!
 # Calculus of principal values
 
 Elementary properties of `HasPVSum Λ a s` for a set `Λ` with finitely many points in every disc.
+The zeros of a multiplier are such a set (`IsMultiplier.finite_inter_ball_of_subset`) and are
+simple.  Also here: the identity (13) of the paper (`one_div_sub_add_sum_pow_div`) and the
+finiteness of sums and suprema of `ENNReal.ofReal`, used for the norms.
 -/
 
-open Metric Set Filter Topology
+open MeasureTheory Metric Set Filter Topology MMO WeightedFock
+open scoped ENNReal NNReal
 
 @[expose] public noncomputable section
 
 namespace FockTraces
+
+/-- A set of zeros of a multiplier has finitely many points in every disc. -/
+theorem IsMultiplier.finite_inter_ball_of_subset {φ : ℂ → ℝ} {μ : Measure ℂ}
+    (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {Λ : Set ℂ}
+    (hΛ : Λ ⊆ zeroSet g) (R : ℝ) : (Λ ∩ ball 0 R).Finite := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  exact (finite_inter_closedBall hμ hg.separated 0 R).subset
+    (inter_subset_inter hΛ ball_subset_closedBall)
+
+/-- The zeros of a multiplier are simple. -/
+theorem IsMultiplier.deriv_ne_zero_of_mem {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) (hφ : IsDoublingWeight φ μ) :
+    ∀ l ∈ zeroSet g, deriv g l ≠ 0 := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨C, R, δ, hb⟩ := hg.exists_bounds hφ
+  intro l hl
+  have hC : 0 < C := one_pos.trans_le hb.one_le
+  have hρ := hμ.massRadius_pos l
+  exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) (hb.le_deriv l hl))
+
+/-- The identity (13) of the paper. -/
+theorem one_div_sub_add_sum_pow_div {w u : ℂ} (hu : u ≠ 0) (hwu : w - u ≠ 0) (m : ℕ) :
+    1 / (w - u) + ∑ j ∈ Finset.range m, w ^ j / u ^ (j + 1) = w ^ m / (u ^ m * (w - u)) := by
+  induction m with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ih]
+    field_simp
+    ring
+
+/-- A series of nonnegative numbers is finite in `ℝ≥0∞` if and only if it converges. -/
+theorem tsum_ofReal_lt_top_iff {ι : Type*} {f : ι → ℝ} (hf : ∀ i, 0 ≤ f i) :
+    ∑' i, ENNReal.ofReal (f i) < ∞ ↔ Summable f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.tsum_ofReal_lt_top⟩
+  exact (ENNReal.summable_toReal h.ne).congr fun i ↦ ENNReal.toReal_ofReal (hf i)
+
+/-- The supremum of the numbers `ENNReal.ofReal (f i)` is finite if and only if `f` is bounded
+above. -/
+theorem iSup_ofReal_lt_top_iff {ι : Type*} (f : ι → ℝ) :
+    ⨆ i, ENNReal.ofReal (f i) < ∞ ↔ ∃ M : ℝ, ∀ i, f i ≤ M := by
+  constructor
+  · intro h
+    refine ⟨(⨆ i, ENNReal.ofReal (f i)).toReal, fun i ↦ ?_⟩
+    exact (ENNReal.ofReal_le_iff_le_toReal h.ne).1 (le_iSup (fun i ↦ ENNReal.ofReal (f i)) i)
+  · rintro ⟨M, hM⟩
+    exact (iSup_le fun i ↦ ENNReal.ofReal_le_ofReal (hM i)).trans_lt ENNReal.ofReal_lt_top
 
 variable {Λ : Set ℂ} {a b : ℂ → ℂ} {s t : ℂ}
 
@@ -54,13 +104,12 @@ theorem HasPVSum.sub (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) (h : HasPVSum
 theorem HasPVSum.finsetSum (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {ι : Type*} (F : Finset ι)
     {a : ι → ℂ → ℂ} {s : ι → ℂ} (h : ∀ i ∈ F, HasPVSum Λ (a i) (s i)) :
     HasPVSum Λ (fun l ↦ ∑ i ∈ F, a i l) (∑ i ∈ F, s i) := by
-  classical
-  induction F using Finset.induction with
-  | empty => simpa using hasPVSum_zero
-  | insert i F hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact (h i (Finset.mem_insert_self i F)).add hΛ
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+  induction F using Finset.cons_induction with
+  | empty => simpa only [Finset.sum_empty] using hasPVSum_zero
+  | cons i F hi ih =>
+    simp only [Finset.sum_cons]
+    exact (h i (Finset.mem_cons_self i F)).add hΛ
+      (ih fun j hj ↦ h j (Finset.mem_cons_of_mem hj))
 
 /-- An absolutely convergent series has its sum as principal value. -/
 theorem hasPVSum_of_summable (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite)

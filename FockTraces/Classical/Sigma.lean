@@ -133,25 +133,17 @@ private theorem weighted_add (z : ℂ) (l : sqPair.lattice) : weighted (z + l) =
 private def square : Set ℂ := {w | |w.re| ≤ side / 2 ∧ |w.im| ≤ side / 2}
 
 private theorem isCompact_square : IsCompact square := by
-  refine isCompact_of_isClosed_isBounded ?_ ?_
-  · exact (isClosed_le (continuous_abs.comp continuous_re) continuous_const).inter
-      (isClosed_le (continuous_abs.comp continuous_im) continuous_const)
-  · refine isBounded_iff_forall_norm_le.2 ⟨side / 2 + side / 2, fun w hw ↦ ?_⟩
-    exact (norm_le_abs_re_add_abs_im w).trans (add_le_add hw.1 hw.2)
+  simp only [square, abs_le]
+  exact isCompact_Icc.reProdIm isCompact_Icc
 
 private theorem abs_le_abs_sub_intCast {x s : ℝ} (hs : 0 < s) (hx : |x| ≤ s / 2) (m : ℤ) :
     |x| ≤ |x - s * m| := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  have h1 : (1 : ℝ) ≤ |(m : ℝ)| := by
-    rw [← Int.cast_abs]
-    exact_mod_cast Int.one_le_abs hm
-  have h2 : s ≤ |s * m| := by
-    rw [abs_mul, abs_of_pos hs]
-    exact le_mul_of_one_le_right hs.le h1
-  have h3 := abs_sub_abs_le_abs_sub (s * m) x
-  rw [abs_sub_comm] at h3
-  linarith
+  rw [← abs_of_pos hs] at hx
+  have h : ((x - s * m : ℝ) : AddCircle s) = x := by
+    rw [AddCircle.coe_sub, mul_comm, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period,
+      smul_zero, sub_zero]
+  rw [← (AddCircle.norm_coe_eq_abs_iff s hs.ne').2 hx, ← h, ← Real.norm_eq_abs]
+  exact QuotientAddGroup.norm_mk_le_norm
 
 private theorem mem_squareLattice_iff {l : ℂ} :
     l ∈ squareLattice ↔ ∃ m n : ℤ, l.re = side * m ∧ l.im = side * n := by
@@ -201,11 +193,9 @@ private theorem exists_weighted_bounds_square :
     have := sub_smul_dslope sqPair.weierstrassSigma 0 w
     rw [sub_zero, h0, sub_zero, smul_eq_mul] at this
     exact this.symm
-  have hcont : Continuous h := by
-    refine continuous_iff_continuousAt.2 fun w ↦ ?_
-    rcases eq_or_ne w 0 with rfl | hw
-    · exact continuousAt_dslope_same.2 (hd 0)
-    · exact (continuousAt_dslope_of_ne hw).2 (hd w).continuousAt
+  have hcont : Continuous h :=
+    (differentiableOn_univ.1 ((differentiableOn_dslope Filter.univ_mem).2
+      hd.differentiableOn)).continuous
   have hne : ∀ w ∈ square, h w ≠ 0 := by
     intro w hw hh
     rcases eq_or_ne w 0 with rfl | hw0
@@ -239,6 +229,43 @@ theorem zeroSet_sigma : zeroSet sigma = squareLattice := by
   ext z
   rw [zeroSet, mem_ofPred_eq, sigma_eq, sqPair.weierstrassSigma_eq_zero_iff, mem_sqPair]
 
+/-- Distinct points of the lattice are at distance at least `√(π/2)`. -/
+private theorem side_le_dist {a b : ℂ} (ha : a ∈ squareLattice) (hb : b ∈ squareLattice)
+    (hab : a ≠ b) : side ≤ dist a b := by
+  obtain ⟨m, n, h1, h2⟩ := mem_squareLattice_iff.1 ha
+  obtain ⟨m', n', h1', h2'⟩ := mem_squareLattice_iff.1 hb
+  have key : ∀ k k' : ℤ, k ≠ k' → side ≤ |side * k - side * k'| := by
+    intro k k' hk
+    have : (1 : ℝ) ≤ |(k : ℝ) - k'| := by
+      rw [← Int.cast_sub, ← Int.cast_abs]
+      exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hk)
+    rw [← mul_sub, abs_mul, abs_of_pos side_pos]
+    exact le_mul_of_one_le_right side_pos.le this
+  rw [dist_eq_norm]
+  by_cases hm : m = m'
+  · have hn : n ≠ n' := by
+      rintro rfl
+      exact hab (Complex.ext (by rw [h1, h1', hm]) (by rw [h2, h2']))
+    refine (key n n' hn).trans ?_
+    rw [← h2, ← h2', ← sub_im]
+    exact abs_im_le_norm _
+  · refine (key m m' hm).trans ?_
+    rw [← h1, ← h1', ← sub_re]
+    exact abs_re_le_norm _
+
+/-- The distance to the lattice is computed by the translate in the fundamental square. -/
+private theorem infDist_squareLattice {z l : ℂ} (hl : l ∈ squareLattice) (hw : z - l ∈ square) :
+    infDist z squareLattice = ‖z - l‖ := by
+  refine le_antisymm ((infDist_le_dist_of_mem hl).trans_eq (dist_eq_norm _ _)) ?_
+  refine (le_infDist ⟨0, zero_mem_squareLattice⟩).2 fun l' hl' ↦ ?_
+  have hsub : l' - l ∈ squareLattice := by
+    rw [← mem_sqPair] at hl hl' ⊢
+    exact sub_mem hl' hl
+  refine (norm_le_dist_of_mem_square hw hsub).trans_eq ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  congr 1
+  ring
+
 /-- The function `σ` is of the type `τ`: its zeros are separated and relatively dense, and
 `|σ(z)| ≃ e^{|z|²} d(z, Λ)`. -/
 theorem isSigmaType_sigma_square : IsSigmaType sigma := by
@@ -246,27 +273,7 @@ theorem isSigmaType_sigma_square : IsSigmaType sigma := by
   · rw [sigma_eq]
     exact sqPair.differentiable_weierstrassSigma
   · rw [zeroSet_sigma]
-    intro a ha b hb hab
-    obtain ⟨m, n, h1, h2⟩ := mem_squareLattice_iff.1 ha
-    obtain ⟨m', n', h1', h2'⟩ := mem_squareLattice_iff.1 hb
-    have key : ∀ k k' : ℤ, k ≠ k' → side ≤ |side * k - side * k'| := by
-      intro k k' hk
-      have : (1 : ℝ) ≤ |(k : ℝ) - k'| := by
-        rw [← Int.cast_sub, ← Int.cast_abs]
-        exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hk)
-      rw [← mul_sub, abs_mul, abs_of_pos side_pos]
-      exact le_mul_of_one_le_right side_pos.le this
-    rw [dist_eq_norm]
-    by_cases hm : m = m'
-    · have hn : n ≠ n' := by
-        rintro rfl
-        exact hab (Complex.ext (by rw [h1, h1', hm]) (by rw [h2, h2']))
-      refine (key n n' hn).trans ?_
-      rw [← h2, ← h2', ← sub_im]
-      exact abs_im_le_norm _
-    · refine (key m m' hm).trans ?_
-      rw [← h1, ← h1', ← sub_re]
-      exact abs_re_le_norm _
+    exact fun a ha b hb hab ↦ side_le_dist ha hb hab
   · rw [zeroSet_sigma]
     obtain ⟨l, hl, hw⟩ := exists_sub_mem_square z
     refine ⟨l, hl, ?_⟩
@@ -279,21 +286,11 @@ theorem isSigmaType_sigma_square : IsSigmaType sigma := by
     have hper : weighted z = weighted (z - l) := by
       have := weighted_add (z - l) ⟨l, mem_sqPair.2 hl⟩
       rwa [sub_add_cancel] at this
-    have hdist : infDist z squareLattice = ‖z - l‖ := by
-      refine le_antisymm ((infDist_le_dist_of_mem hl).trans_eq (dist_eq_norm _ _)) ?_
-      refine (le_infDist ⟨0, zero_mem_squareLattice⟩).2 fun l' hl' ↦ ?_
-      have hsub : l' - l ∈ squareLattice := by
-        rw [← mem_sqPair] at hl hl' ⊢
-        exact sub_mem hl' hl
-      refine (norm_le_dist_of_mem_square hw hsub).trans_eq ?_
-      rw [dist_eq_norm, dist_eq_norm]
-      congr 1
-      ring
     have hz : ‖sigma z‖ = Real.exp (‖z‖ ^ 2) * weighted z := by
       rw [weighted, sigma_eq, mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
         mul_one]
     obtain ⟨h1, h2⟩ := H _ hw
-    rw [hz, hper, hdist, mul_left_comm, mul_left_comm C]
+    rw [hz, hper, infDist_squareLattice hl hw, mul_left_comm, mul_left_comm C]
     exact ⟨mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le,
       mul_le_mul_of_nonneg_left h2 (Real.exp_pos _).le⟩
 
