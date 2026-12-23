@@ -10,7 +10,6 @@ public import MarcoMassanedaOrtega.MultiplierBasic
 public import MarcoMassanedaOrtega.Partition.Rectangles
 public import MarcoMassanedaOrtega.Partition.Coarse
 public import MarcoMassanedaOrtega.Partition.Fine
-public import MarcoMassanedaOrtega.Corona
 public import MarcoMassanedaOrtega.Partition
 public import MarcoMassanedaOrtega.CellPotentials.Geometry
 public import MarcoMassanedaOrtega.CellPotentials.Kernel

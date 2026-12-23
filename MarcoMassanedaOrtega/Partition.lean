@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import MarcoMassanedaOrtega.Corona
+public import MarcoMassanedaOrtega.Integrals
 public import MarcoMassanedaOrtega.Partition.Fine
 
 /-!

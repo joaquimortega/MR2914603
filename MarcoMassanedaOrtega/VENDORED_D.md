@@ -1,7 +1,7 @@
 # Vendored files (port17: Theorem 17, existence of multipliers)
 
 Source: `MR2006561/MarcoMassanedaOrtega/` and `MR2006561/OrtegaCerdaMultipliers/` (same author,
-Apache-2.0), Lean v4.36, no modules. All files became modules with
+Apache-2.0), commit `9090708`, Lean v4.36, no modules. All files became modules with
 `@[expose] public noncomputable section`. Only the declarations in the dependency closure of
 `MMO.theorem17` were ported; module docstrings were rewritten and `open AnalysisToolkit` added.
 Mechanical changes throughout: numeric projections `.1`/`.2` of `Fin` → `.val`/`.isLt`, names of
@@ -17,16 +17,12 @@ Namespace `OC` → `MMO.Rect`. Dropped: `measure_rect_add_y`, `rect_strip_step_r
 
 Nothing dropped. `OC.` → `Rect.`.
 
-## `Corona.lean` (from `Corona.lean`)
-
-Kept only `IsComparableGauge` and `pos_const`, `zero`, `abs_sub_le`, `lipschitzWith`,
-`continuous`.
-
 ## `Partition.lean` (from `Partition.lean`)
 
 Dropped: `Box.width`, `Box.height`, `Box.IsRatioLE.height_div_width_mem`, `Box.toSet_eq_rhoRect`,
 `Box.measure_toSet_eq_gaugeBall`, `remark3'`, `massRadius_inv_smul_ge`,
-`IsQuasiSquarePartition.diam_le`, `IsQuasiSquarePartition.le_diam`, `corollary10`.
+`IsQuasiSquarePartition.diam_le`, `IsQuasiSquarePartition.le_diam`, `corollary10`. `Corona.lean` is not ported (only the dropped
+declarations and `corollary10` use it); `Integrals` is imported instead.
 
 ## `CellPotentials/{Geometry,Kernel,Tame}.lean`, `Discretization/OneCell.lean`
 
@@ -40,7 +36,7 @@ Dropped: `Box.width`, `Box.height`, `Box.IsRatioLE.height_div_width_mem`, `Box.t
 |---|---|
 | `OC.exists_multiset_psum` | private adapter of `exists_multiset_sum_pow_eq` |
 | `OC.msPsum` | `(Z.map (· ^ j)).sum` |
-| `OC.integral_eval_eq_of_moments`, `OC.norm_integral_pow_sub_le`, `OC.sum_shift_rootsOfUnity_pow` | private copies (private in the toolkit) |
+| `OC.integrable_pow_sub`, `OC.integral_eval_eq_of_moments`, `OC.norm_integral_pow_sub_le`, `OC.sum_shift_rootsOfUnity_pow` | private copies from `OrtegaCerdaMultipliers/Quadrature.lean` (the toolkit does not export them) |
 
 ## `CellPotentials.lean` (from `CellPotentials.lean`)
 
@@ -61,4 +57,5 @@ The part of `Multiplier.lean` not in `MultiplierBasic.lean`. **Changed statement
 `theorem17_strong` has no counting bound (the constants `C₁`, `κ` are gone). Not ported:
 `theorem17_strong_count`, `theorem17_strong_hkey`, `theorem17_strong_count_eq`,
 `theorem17_counting`, `exists_countRho_ge`, `measure_rhoBall_mono_radius`.
-`Basic.lean` and `Foundations/NormalFamily.lean` were not needed.
+Nothing new was needed from `Basic.lean` (the definitions used are already in `Defs.lean` and
+`Separated.lean`) or from `Foundations/NormalFamily.lean`.

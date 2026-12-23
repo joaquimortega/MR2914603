@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 /-!
 # Rectangle combinatorics for a measure on `ℂ`
 
-Coordinate rectangles, the middle third, strip cuts, slab reverse doubling (the gap behind
+Coordinate rectangles, the middle third, slab reverse doubling (the gap behind
 "we use Lemma 1", p. 365), and the bisection-and-slicing core `exists_rect_partition`.
 
 Adapted from MR2006561 (`OrtegaCerdaMultipliers/Partition/Rectangles.lean`), see `VENDORED_D.md`.
