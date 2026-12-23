@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.CalderonZygmundWeighted
-public import AnalysisToolkit.Complex.CauchyTransform
 public import FockTraces.Beurling.PrincipalValue
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
