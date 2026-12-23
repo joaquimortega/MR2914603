@@ -26,6 +26,8 @@ None of them affects the main theorems.
 ## 3. Simplifications found (the formalized proof is still the one of the paper)
 1. Lemma 8: Schur's test with the weight `ρ^{1/q}` gives all `1 < p ≤ 2` at once, without interpolation.
 2. Lemma 14: the residue argument with `1/(w - z)` gives (10) and (11) directly, without the series `G` and the polynomial `h`.
+3. Theorem 15: the absolute convergence of (18) also follows from the bound for finite sums, applied to `d'_λ = |d_λ| (λ'-λ)²/|λ'-λ|²`: the term of the outer sum at `λ'` bounds all the partial sums of `∑ |d_λ|/|λ'-λ|²`. No doubling argument is then needed.
+4. Decay of `|f| e^{-φ}` for `f ∈ F^p_φ`: a compactness argument would replace the bound `ρ(z) ≤ C|z|^{1-t}`.
 
 ## 4. The arXiv version (1008.3201v1) and the published version
 The published version is the reference. The mathematical content is the same. Differences:
@@ -35,3 +37,12 @@ The published version is the reference. The mathematical content is the same. Di
 - arXiv, proof of the sufficiency: `G(z) + ∑ z^{k-1} p.v.∑ d_λ/λ^k` has the wrong sign; the published version has the minus sign.
 - arXiv, Section 5: a computation for small discs, replaced by a sentence in the published version; Section 6 begins with `d_λ = c_λ/g'(λ)` for both implications.
 - The mistakes 1–4 of Section 1 are in both versions.
+
+## 5. Differences between the final Lean proofs and the blueprint
+* **Lattice.** All the sums over separated sequences come from one estimate with an arbitrary centre `a`: the sum of `ρ(λ)²/|λ-a|^{2+s}` over the points with `|λ-a| ≥ max(δρ(λ), r)` is at most `C r^{-s}`.
+* **Lemma 8.** Riesz–Thorin and Hölder are applied to finite subsets of `Λ`, and monotone convergence gives the infinite sums. In (i) the cases `p = 1` and `p = 2` are the two endpoint estimates.
+* **Residues.** The cutoff function is `θ((R² - |z|²) √S(z)/R)`, with `S` the smooth density comparable to `ρ⁻²`. The proof uses `ρ(z) = o(|z|)`, which the blueprint did not mention and which follows from Lemma 3.
+* **Beurling–Ahlfors transform.** The operator is `f ↦ -π ∂(Cf)`, with `C` the Cauchy transform, extended by density from test functions. The isometry in `L²` is proved by two integrations by parts. The principal value is found by integrating by parts against a `C¹` regularization of `1/(ζ - z)`, instead of Green's formula outside a disc.
+* **Theorem 15.** The averages are over the disc `D^{δ₁}(λ')` that supports the test function. For finite sums no theorem of Fubini is needed: the mean value property is applied disc by disc.
+* **Lemma 14.** `gG` is written as the series of entire functions `d_a g(z)/(z-a) + (z-a)^m ∑ d_λ (λ-a)^{-m} g(z)/(z-λ)`, and `h = o(|z|^m)` outside the discs comes from dominated convergence. Remarks 1 and 2 apply the formulas to `f` and to the other function separately.
+* **Theorem 2.** `ρ` is not computed for `φ = |z|²`: only that it is constant and positive is used. The growth of `σ` comes from its quasi-periodicity and the function `σ(z)/z` on the fundamental square.
