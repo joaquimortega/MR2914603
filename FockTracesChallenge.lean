@@ -10,6 +10,15 @@ sources of the project and of its libraries. The lines `run_cmd` separate the pa
 different files: they only set how Lean names the auxiliary proofs, and add nothing.
 -/
 
+namespace AnalysisToolkit
+end AnalysisToolkit
+namespace FockTraces.Beurling
+end FockTraces.Beurling
+namespace TauCeti
+end TauCeti
+namespace WeightedFock
+end WeightedFock
+
 run_cmd do
   let source := `AnalysisToolkit.Measures.MassRadius
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
@@ -414,6 +423,8 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
+variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g f : ℂ → ℂ}
+
 /-- The number `w₀` of Lemma 14(i): `w₀ = f'(0)/g'(0) - f(0) g''(0)/(2 g'(0)²)`.  The factor `f(0)`
 and the square are missing in the paper. -/
 def lemma14Const (f g : ℂ → ℂ) : ℂ :=
@@ -439,6 +450,10 @@ open scoped ENNReal NNReal
 @[expose] public noncomputable section
 
 namespace FockTraces
+
+open TauCeti FockTraces.Beurling
+
+open scoped ContDiff Real ComplexConjugate
 
 /-- The boundedness of (15) from `L^p(ω)` to `L^p(ω)` for `ω ∈ A_p`, `1 < p < ∞`, on `C¹` functions
 with compact support, for which the limit exists at every point.  (These functions are dense, so
@@ -713,6 +728,8 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
+variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g f : ℂ → ℂ}
+
 /-- `w₀ = lim_{z → 0} (d/dz)(z f(z)/g(z))`. -/
 theorem tendsto_deriv_lemma14Const {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
@@ -788,6 +805,13 @@ theorem theorem9 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight �
       seqNorm φ 2 (zeroSet g) c < ∞ ∧ TransformSummable μ g (zeroSet g) 2 c 1 := by
   sorry
 
+/-- The inner series of Theorem 10 converge absolutely under condition (i). -/
+theorem summable_transform_one {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {c : ℂ → ℂ} (hc : seqNorm φ 1 (zeroSet g) c < ∞) {b : ℂ}
+    (hb : b ∈ zeroSet g) {n : ℕ} (hn : 1 ≤ n) :
+    Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖c l / (deriv g l * ((l : ℂ) - b) ^ n)‖ := by
+  sorry
+
 /-- **Theorem 10.** There is `f ∈ F¹_φ` with `f|Λ = c` if and only if
 (i) `∑ |c_λ| e^{-φ(λ)} < ∞`, (ii) `∑_{λ'} |∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))| < ∞` and
 (iii) `∑_{λ'} |ρ(λ') ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')²)| < ∞`.  By (i) the inner series converge
@@ -801,13 +825,6 @@ theorem theorem10 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
       Summable (fun b : zeroSet g ↦
         ‖(massRadius μ b : ℂ) *
           ∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b) ^ 2)‖) := by
-  sorry
-
-/-- The inner series of Theorem 10 converge absolutely under condition (i). -/
-theorem summable_transform_one {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {c : ℂ → ℂ} (hc : seqNorm φ 1 (zeroSet g) c < ∞) {b : ℂ}
-    (hb : b ∈ zeroSet g) {n : ℕ} (hn : 1 ≤ n) :
-    Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖c l / (deriv g l * ((l : ℂ) - b) ^ n)‖ := by
   sorry
 
 /-- **Theorem 11(i).** Let `1 < p < 2` and let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ`
