@@ -497,7 +497,7 @@ theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} 
     filter_upwards [hpv f hfm hf hc] with ζ hζ
     exact tendsto_nhds_unique hζ (hu ζ)
   have hff : hfm.toLp f =ᵐ[volume] f := hfm.coeFn_toLp
-  have h := hA (hfm.toLp f) ?_ ?_
+  have h := hA (hfm.toLp f) ?_
   · refine ⟨u, hu, ?_⟩
     have h1 : ∫⁻ z, ‖u z‖ₑ ^ p * ENNReal.ofReal (w z) =
         ∫⁻ z, ‖T (hfm.toLp f) z‖ₑ ^ p * ENNReal.ofReal (w z) :=
@@ -506,8 +506,6 @@ theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} 
         ∫⁻ z, ‖f z‖ₑ ^ p * ENNReal.ofReal (w z) :=
       lintegral_congr_ae (by filter_upwards [hff] with z hz; rw [hz])
     rwa [h1, ← h2]
-  · obtain ⟨M, hM⟩ := hf.continuous.bounded_above_of_compact_support hc
-    exact ⟨M, by filter_upwards [hff] with z hz; rw [hz]; exact hM z⟩
   · obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
     refine ⟨R, by
       filter_upwards [hff] with z hz hzR
