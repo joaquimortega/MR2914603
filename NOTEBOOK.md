@@ -1,0 +1,32 @@
+# Notebook of MR2914603
+J. Buckley, X. Massaneda, J. Ortega-Cerdà, *Traces of functions in Fock spaces on lattices of critical density*, Bull. Lond. Math. Soc. 44 (2012), 222–240. Page numbers are those of the published paper.
+
+## 1. Mistakes and misprints of the paper
+None of them affects the main theorems.
+1. **Lemma 14(i), p. 231, the value of `w₀`.** The limit `lim_{z→0} (d/dz)(z f(z)/g(z))` is `f'(0)/g'(0) - f(0) g''(0)/(2 g'(0)²)`; the paper has `f'(0)/g'(0) - g''(0)/2g'(0)`. The formula is wrong already for `f = 0`: then `w₀ = 0`. Lean: `lemma14Const`, `tendsto_deriv_lemma14Const`.
+2. **Remark after Lemma 3, p. 225.** To get `t ≤ γ/2` one must take `ζ = 0` and `|z| → ∞` in Lemma 3. With `z = 0`, as printed, the lemma gives `t ≤ 2/γ`. Lean: `IsLemma3Exponent.le_half_of_rpow`.
+3. **Section 5, p. 235, the example.** In the displayed product the exponent of the first factor must be `1/p`, not `1/q`; and `-1 - γ/2 + γ/p = -1 + γ/2 - γ/q`, not `+ γ/q`. With the printed sign the last sentence does not follow. Also, "only uniformly bounded if … `< 0`" should be `≤ 0`.
+4. **Section 5, p. 235, convergence of (18).** "Lemma 8 shows that this sum converges absolutely": Lemma 8 is about the exponents `3` and `N+1`, not `2`. For `p ≤ 2` Hölder's inequality is enough. For `p > 2` the condition `t > 1/2` alone does not give it by this argument; it follows from the `A_p` condition (see 2.4).
+
+## 2. Changes and generalizations in the formalization
+1. `0 ∈ Λ` is assumed only where `0` appears in the statement (Lemma 14(i), Theorem 13).
+2. `t` is any number in `(0,1)` for which Lemma 3 holds (`IsLemma3Exponent`).
+3. Theorems 11(ii), 12(ii), 12(iii) do not need "`ρ^{p-2}` is not `A_p`" or "`t ≤ 1/2`": the paper uses them to separate cases. The necessary conditions hold for all `n ≥ 1` and `1 ≤ p < ∞` (`transformSummable_of_memFock`).
+4. Theorem 15 holds for all `1 < p < ∞` if `ρ^{p-2} ∈ A_p`, without `t > 1/2`: the measure `ρ^{p-2} dm` is doubling, so its mass on `D(b,r)` grows at least like `r^ε`, and (17) gives `∫_{D(b,r)} ρ^{q-2} dm ≤ C r^{2q-εq/p}`, which makes (18) absolutely convergent. Theorem 12(i) is stated as in the paper.
+5. The contours `γ(R)` of Lemma 14 and of Section 6 are replaced by a cutoff function with gradient of size `1/ρ` on a layer of width `ρ`, and the residue theorem by the Cauchy–Pompeiu formula.
+6. In Theorem 15, the average over `D^δ(λ')` of the transform of the part of `f` outside `D^{δ₁}(λ')` is exactly `B_{λ'}`, by the mean value property in both variables. This replaces the comparison of `T[f](λ')` with an average, (19)–(23), which uses point values of `T[f]`.
+7. The bound of the Beurling–Ahlfors transform on `L^p(ω)`, `ω ∈ A_p`, quoted from Stein's book, is proved (by sparse domination, not by Stein's good-λ argument).
+8. The proof of Theorem 13, omitted in the paper, is written in the blueprint.
+
+## 3. Simplifications found (the formalized proof is still the one of the paper)
+1. Lemma 8: Schur's test with the weight `ρ^{1/q}` gives all `1 < p ≤ 2` at once, without interpolation.
+2. Lemma 14: the residue argument with `1/(w - z)` gives (10) and (11) directly, without the series `G` and the polynomial `h`.
+
+## 4. The arXiv version (1008.3201v1) and the published version
+The published version is the reference. The mathematical content is the same. Differences:
+- The paragraph on Gabor frames (Section 1) is only in the published version.
+- Lemma 14(ii) is a corollary in the arXiv version; the remarks are placed differently.
+- The remark on `t` is after Lemma 3 in the published version and at the end of Section 3 in the arXiv version.
+- arXiv, proof of the sufficiency: `G(z) + ∑ z^{k-1} p.v.∑ d_λ/λ^k` has the wrong sign; the published version has the minus sign.
+- arXiv, Section 5: a computation for small discs, replaced by a sentence in the published version; Section 6 begins with `d_λ = c_λ/g'(λ)` for both implications.
+- The mistakes 1–4 of Section 1 are in both versions.
