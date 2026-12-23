@@ -15,7 +15,7 @@ import FockTraces.Weighted.Sparse
 
 The theorem that the paper quotes from E. M. Stein, *Harmonic analysis*, Chapter V, §4.2, Theorem 2
 and §4.5.2: a Calderón–Zygmund operator is bounded on `L^p(ω)`, `1 < p < ∞`, if `ω` is an `A_p`
-weight.  It is proved here on the bounded functions with compact support, by sparse domination.
+weight.  It is proved here on the functions of `L²(ℂ)` with compact support, by sparse domination.
 
 `FockTraces.Weighted.Sparse` bounds `|T(f 1_{Q*})|` on a dyadic square `Q` by a sparse sum,
 `FockTraces.Weighted.Muckenhoupt` gives the consequences of the `A_p` condition. Here the sparse
@@ -23,9 +23,6 @@ sum is estimated in the weighted norm by duality, and the plane is exhausted by 
 `2 ^ n` at the origin.
 
 ## Implementation notes
-
-The proof uses of `f` that it belongs to `L²` and has compact support; the hypothesis that `f` is
-bounded is part of the statement but is not needed.
 
 In the duality argument the test function is built from the truncations `min(|T(f 1_{Q*})|, n)`, so
 that the quantity by which one divides is finite; the bound then follows by monotone convergence.
@@ -351,21 +348,20 @@ private theorem exists_setLIntegral_dyadicSquare_le
 /-- The position of the square of side `2 ^ n` at the origin in one of the four quadrants. -/
 private def quadrant (s : Fin 2 → Bool) : Fin 2 → ℤ := fun i ↦ if s i then 0 else -1
 
-/-- **Weighted bound of a Calderón–Zygmund operator** for `ω ∈ A_p`, `1 < p < ∞`, on the bounded
-functions with compact support. -/
+/-- **Weighted bound of a Calderón–Zygmund operator** for `ω ∈ A_p`, `1 < p < ∞`, on the
+functions of `L²(ℂ)` with compact support. -/
 theorem exists_weighted_bound
     {T : Lp ℂ 2 (volume : Measure ℂ) →L[ℂ] Lp ℂ 2 (volume : Measure ℂ)} {K : ℂ → ℂ → ℂ} {C : ℝ≥0}
     {δ : ℝ} (hT : TauCeti.HasStandardKernel T K C δ) {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ}
     (hw : IsMuckenhoupt p w) :
-    ∃ A : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℂ), (∃ M : ℝ, ∀ᵐ z, ‖f z‖ ≤ M) →
-      (∃ R : ℝ, ∀ᵐ z, R < ‖z‖ → f z = 0) →
-      ∫⁻ z, ‖T f z‖ₑ ^ p * ENNReal.ofReal (w z) ≤ A * ∫⁻ z, ‖f z‖ₑ ^ p * ENNReal.ofReal (w z)  := by
+    ∃ A : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℂ), (∃ R : ℝ, ∀ᵐ z, R < ‖z‖ → f z = 0) →
+      ∫⁻ z, ‖T f z‖ₑ ^ p * ENNReal.ofReal (w z) ≤ A * ∫⁻ z, ‖f z‖ₑ ^ p * ENNReal.ofReal (w z) := by
   rcases exists_apWeight hp hw with h0 | ⟨W, hW, hae⟩
-  · refine ⟨0, fun f _ _ ↦ le_of_eq_of_le ((lintegral_congr_ae ?_).trans lintegral_zero) zero_le⟩
+  · refine ⟨0, fun f _ ↦ le_of_eq_of_le ((lintegral_congr_ae ?_).trans lintegral_zero) zero_le⟩
     filter_upwards [h0] with z hz
     rw [hz, ENNReal.ofReal_zero, mul_zero]
   obtain ⟨A, hA⟩ := exists_setLIntegral_dyadicSquare_le hT hp hW
-  refine ⟨4 * A, fun f _ ⟨R, hR⟩ ↦ ?_⟩
+  refine ⟨4 * A, fun f ⟨R, hR⟩ ↦ ?_⟩
   have hrw (g : ℂ → ℝ≥0∞) : ∫⁻ z, g z * ENNReal.ofReal (w z) = ∫⁻ z, g z * W z := by
     refine lintegral_congr_ae ?_
     filter_upwards [hae] with z hz
