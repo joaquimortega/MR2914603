@@ -8,6 +8,7 @@ module
 public import FockTraces.CalderonZygmundWeighted
 public import AnalysisToolkit.Complex.CauchyTransform
 public import FockTraces.Beurling.PrincipalValue
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Beurling–Ahlfors transform (15)
@@ -22,6 +23,10 @@ where it is `π` times an isometry (`FockTraces.Beurling.integral_normSq_dz_cauc
 isometry uses two integrations by parts, of which only the second needs a cutoff: the first is that
 of `f ū`, which has compact support.  The existence and the value of the principal value are in
 `FockTraces/Beurling/PrincipalValue.lean`.
+
+The kernel representation, first for functions vanishing off a compact set and away from a
+neighbourhood of it, shows that the extension is a Calderón–Zygmund operator with kernel
+`(ζ - z)⁻²`; the weighted bound then follows from `FockTraces.exists_weighted_bound`.
 
 SIMPLIFICATION: `HasCompactSupport.wirtingerDeriv_cauchyTransform_ae_eq_beurlingL2` of
 `TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy` (Fourier multiplier; not compiled here) would
@@ -109,19 +114,12 @@ private def transformToLp : testFunctions →ₗ[ℂ] Lp ℂ 2 (volume : Measure
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
     exact MemLp.toLp_congr _ _ (.of_eq (testTransform_smul c f))
 
-private theorem norm_toLp_two {g : ℂ → ℂ} (hg : MemLp g 2 volume) :
-    ‖hg.toLp g‖ ^ 2 = ∫ z, ‖g z‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq (F := Lp ℂ 2 volume), L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hg.coeFn_toLp] with z hz
-  rw [hz, real_inner_self_eq_norm_sq]
-
 private theorem norm_transformToLp (f : testFunctions) :
     ‖transformToLp f‖ = π * ‖testToLp f‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
   rw [mul_pow]
   change ‖(memLp_testTransform f).toLp _‖ ^ 2 = π ^ 2 * ‖(memLp_testFunction f).toLp _‖ ^ 2
-  rw [norm_toLp_two, norm_toLp_two, (integral_normSq_testTransform f).2]
+  rw [MemLp.norm_toLp_sq, MemLp.norm_toLp_sq, (integral_normSq_testTransform f).2]
 
 private theorem denseRange_testToLp : DenseRange testToLp := by
   refine (Lp.dense_hasCompactSupport_contDiff (F := ℂ) (E := ℂ) (μ := volume) (p := 2)
@@ -137,6 +135,159 @@ private def beurling : Lp ℂ 2 (volume : Measure ℂ) →L[ℂ] Lp ℂ 2 (volum
 private theorem beurling_testToLp (f : testFunctions) : beurling (testToLp f) = transformToLp f :=
   LinearMap.extendOfNorm_eq denseRange_testToLp ⟨π, fun g ↦ (norm_transformToLp g).le⟩ f
 
+/-- If test functions converge in `L²`, their transforms converge a.e. along a subsequence to the
+transform of the limit. -/
+private theorem exists_seq_ae_tendsto_testTransform {G : ℕ → testFunctions}
+    {F : Lp ℂ 2 (volume : Measure ℂ)} (hG : Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 F)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧
+      ∀ᵐ z, Tendsto (fun n ↦ testTransform (G (ns n)) z) atTop (𝓝 (beurling F z)) := by
+  have hT := (beurling.continuous.tendsto _).comp hG
+  simp only [Function.comp_def, beurling_testToLp] at hT
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hT).exists_seq_tendsto_ae
+  have hco : ∀ᵐ z, ∀ n, transformToLp (G n) z = testTransform (G n) z :=
+    ae_all_iff.2 fun n ↦ (memLp_testTransform (G n)).coeFn_toLp
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hae, hco] with z hz hz'
+  simpa only [hz'] using hz
+
+/-- Uniformly convergent test functions with supports in a fixed disc converge in `L²`. -/
+private theorem tendsto_testToLp_of_uniform {f : ℂ → ℂ} (hfm : MemLp f 2 volume)
+    {G : ℕ → testFunctions} {R : ℝ}
+    (hGs : ∀ n, Function.support (G n : ℂ → ℂ) ⊆ closedBall 0 R)
+    (hfs : Function.support f ⊆ closedBall 0 R)
+    (huni : ∀ ε > 0, ∀ᶠ n in atTop, ∀ z, ‖(G n : ℂ → ℂ) z - f z‖ ≤ ε) :
+    Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 (hfm.toLp f)) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  set V : ℝ := volume.real (closedBall (0 : ℂ) R)
+  have hV0 : 0 ≤ V := measureReal_nonneg
+  set η : ℝ := ε / (V + 1)
+  have : 0 < η := by positivity
+  filter_upwards [huni (min η 1) (by positivity)] with n hn
+  have hsub : testToLp (G n) - hfm.toLp f =
+      ((memLp_testFunction (G n)).sub hfm).toLp ((G n : ℂ → ℂ) - f) :=
+    (MemLp.toLp_sub (memLp_testFunction (G n)) hfm).symm
+  rw [dist_eq_norm, hsub]
+  refine (sq_lt_sq₀ (norm_nonneg _) hε.le).1 ?_
+  rw [MemLp.norm_toLp_sq]
+  have hbd (z : ℂ) : ‖‖((G n : ℂ → ℂ) - f) z‖ ^ 2‖ ≤
+      (closedBall (0 : ℂ) R).indicator (fun _ ↦ min η 1 ^ 2) z := by
+    rw [norm_pow, norm_norm, Pi.sub_apply]
+    by_cases hz : z ∈ closedBall (0 : ℂ) R
+    · rw [indicator_of_mem hz]
+      gcongr
+      exact hn z
+    · have h1 : (G n : ℂ → ℂ) z = 0 := Function.notMem_support.1 fun h ↦ hz (hGs n h)
+      have h2 : f z = 0 := Function.notMem_support.1 fun h ↦ hz (hfs h)
+      rw [h1, h2, indicator_of_notMem hz]
+      simp
+  have hle : ∫ z, ‖((G n : ℂ → ℂ) - f) z‖ ^ 2 ≤ V * min η 1 ^ 2 := by
+    refine (Real.le_norm_self _).trans ((norm_integral_le_of_norm_le
+      ((integrable_indicator_iff measurableSet_closedBall).2
+        (integrableOn_const measure_closedBall_lt_top.ne)) (.of_forall hbd)).trans_eq ?_)
+    rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul]
+  refine hle.trans_lt ?_
+  have h1 : min η 1 ^ 2 ≤ η ^ 2 := by
+    gcongr
+    exact min_le_left _ _
+  have h2 : η * (V + 1) = ε := div_mul_cancel₀ _ (by positivity)
+  calc V * min η 1 ^ 2 ≤ V * η ^ 2 := by gcongr
+    _ < (V + 1) ^ 2 * η ^ 2 := by
+        refine mul_lt_mul_of_pos_right ?_ (by positivity)
+        nlinarith
+    _ = ε ^ 2 := by rw [← h2]; ring
+
+/-- If the derivatives `∂` of test functions with supports in a fixed disc converge uniformly to
+`∂f`, their transforms converge pointwise to the transform of `f`. -/
+private theorem tendsto_testTransform_of_uniform {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) {G : ℕ → testFunctions} {R : ℝ}
+    (hGs : ∀ n, Function.support (G n : ℂ → ℂ) ⊆ closedBall 0 R)
+    (hfs : Function.support f ⊆ closedBall 0 R)
+    (huni : ∀ ε > 0, ∀ᶠ n in atTop, ∀ z, ‖dz (G n : ℂ → ℂ) z - dz f z‖ ≤ ε) (z : ℂ) :
+    Tendsto (fun n ↦ testTransform (G n) z) atTop (𝓝 (testTransform f z)) := by
+  refine Tendsto.const_mul _ ?_
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  set R' : ℝ := max (max R ‖z‖) 0 with hR'
+  have hRR' : R ≤ R' := le_trans (le_max_left _ _) (le_max_left _ _)
+  have hR0 : 0 ≤ R' := le_max_right _ _
+  set η : ℝ := ε / (4 * R' + 1)
+  have hη0 : 0 < η := by positivity
+  have hdfc : HasCompactSupport (dz f) := hasCompactSupport_dz hc
+  have hdf : Continuous (dz f) := (contDiff_dz (m := 0) hf (by simp)).continuous
+  filter_upwards [huni η hη0] with n hn
+  have hg := one_le_of_testFunction (G n)
+  have hgc : HasCompactSupport (G n : ℂ → ℂ) := (G n).property.2
+  have hdgc : Continuous (dz (G n : ℂ → ℂ)) := (contDiff_dz (m := 0) hg (by simp)).continuous
+  have hdgcs : HasCompactSupport (dz (G n : ℂ → ℂ)) := hasCompactSupport_dz hgc
+  have hzero {g : ℂ → ℂ} (hg : Function.support g ⊆ closedBall 0 R) {w : ℂ} (hw : R' < ‖w‖) :
+      dz g w = 0 := by
+    refine dz_eq_zero_of_notMem_tsupport fun h ↦ ?_
+    have : ‖w‖ ≤ R := by simpa using closure_minimal hg isClosed_closedBall h
+    linarith
+  have hdgs : Function.support (dz (G n : ℂ → ℂ) - dz f) ⊆ closedBall 0 R' := by
+    intro w hw
+    by_contra h
+    have h' : R' < ‖w‖ := by simpa using h
+    exact hw (by rw [Pi.sub_apply, hzero (hGs n) h', hzero hfs h', sub_zero])
+  have hsub : cauchyTransform (dz (G n : ℂ → ℂ) - dz f) z =
+      cauchyTransform (dz (G n : ℂ → ℂ)) z - cauchyTransform (dz f) z := by
+    have h := congrFun (cauchyTransform_add (f := dz (G n : ℂ → ℂ) - dz f) (g := dz f)
+      (hdgc.sub hdf) (hdgcs.sub hdfc) hdf hdfc) z
+    rw [sub_add_cancel, Pi.add_apply] at h
+    rw [h, add_sub_cancel_right]
+  have hbd := norm_cauchyTransform_le_of_support_subset (f := dz (G n : ℂ → ℂ) - dz f) (M := η)
+    (r := R') (R := R') (c := 0) (w := z) hR0 (.of_forall fun w ↦ by
+      rw [Pi.sub_apply]
+      exact hn w) hdgs (by simp [hR'])
+  rw [dist_eq_norm, dz_cauchyTransform hg hgc, dz_cauchyTransform hf hc, ← hsub]
+  refine hbd.trans_lt ?_
+  have h2 : η * (4 * R' + 1) = ε := div_mul_cancel₀ _ (by positivity)
+  nlinarith
+
+/-- `∂` of the mollification of a compactly supported `C¹` function is the mollification of
+`∂f`. -/
+private theorem dz_convolution_normed {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f)
+    (hc : HasCompactSupport f) (φ : ContDiffBump (0 : ℂ)) :
+    dz (convolution (φ.normed volume) f (ContinuousLinearMap.lsmul ℝ ℝ) volume) =
+      convolution (φ.normed volume) (dz f) (ContinuousLinearMap.lsmul ℝ ℝ) volume := by
+  funext z
+  have hD := hc.hasFDerivAt_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ)
+    (μ := volume) (f := φ.normed volume) φ.continuous_normed.locallyIntegrable hf z
+  have hex : ConvolutionExistsAt (φ.normed volume) (fderiv ℝ f) z
+      ((ContinuousLinearMap.lsmul ℝ ℝ).precompR ℂ) volume :=
+    (hc.fderiv ℝ).convolutionExists_right _ φ.continuous_normed.locallyIntegrable
+      (hf.continuous_fderiv one_ne_zero) z
+  have happ (v : ℂ) : fderiv ℝ (convolution (φ.normed volume) f (ContinuousLinearMap.lsmul ℝ ℝ)
+      volume) z v = ∫ t, φ.normed volume t • fderiv ℝ f (z - t) v := by
+    rw [hD.fderiv, convolution_def, ContinuousLinearMap.integral_apply hex]
+    rfl
+  have hi (v : ℂ) : Integrable fun t ↦ φ.normed volume t • fderiv ℝ f (z - t) v :=
+    (φ.continuous_normed.smul (((hf.continuous_fderiv one_ne_zero).comp
+      (continuous_const.sub continuous_id)).clm_apply
+        continuous_const)).integrable_of_hasCompactSupport
+      (φ.hasCompactSupport_normed.smul_right)
+  change (1 / 2 : ℂ) * (fderiv ℝ _ z 1 - I * fderiv ℝ _ z I) =
+    ∫ t, φ.normed volume t • dz f (z - t)
+  rw [happ, happ, ← integral_const_mul I, ← integral_sub (hi 1) ((hi I).const_mul I),
+    ← integral_const_mul]
+  congr 1 with t
+  simp only [dz, real_smul]
+  ring
+
+/-- Mollifications of a continuous compactly supported function converge uniformly. -/
+private theorem eventually_norm_convolution_normed_sub_le {φ : ℕ → ContDiffBump (0 : ℂ)}
+    (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0)) {h : ℂ → ℂ} (hh : Continuous h)
+    (hhc : HasCompactSupport h) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n in atTop, ∀ z, ‖convolution ((φ n).normed volume) h (ContinuousLinearMap.lsmul ℝ ℝ)
+      volume z - h z‖ ≤ ε := by
+  obtain ⟨δ, hδ, hδ'⟩ :=
+    Metric.uniformContinuous_iff.1 (hhc.uniformContinuous_of_continuous hh) ε hε
+  filter_upwards [hφ.eventually_lt_const hδ] with n hn z
+  rw [← dist_eq_norm]
+  refine (φ n).dist_normed_convolution_le hh.aestronglyMeasurable fun x hx ↦ (hδ' ?_).le
+  exact (mem_ball.1 hx).trans hn
+
 /-- On a compactly supported `C¹` function the extension is still `-π ∂(Cf)`: mollify. -/
 private theorem beurling_toLp_ae {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f) (hc : HasCompactSupport f)
     (hfm : MemLp f 2 volume) : beurling (hfm.toLp f) =ᵐ[volume] testTransform f := by
@@ -148,8 +299,8 @@ private theorem beurling_toLp_ae {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f) (hc :
   have hg (n : ℕ) : ContDiff ℝ ∞ (g n) := (φ n).hasCompactSupport_normed.contDiff_convolution_left
     _ (φ n).contDiff_normed (hf.continuous.locallyIntegrable)
   obtain ⟨r, hr⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
-  obtain ⟨r, hr0, hr⟩ : ∃ r : ℝ, 0 ≤ r ∧ tsupport f ⊆ closedBall 0 r :=
-    ⟨max r 0, le_max_right _ _, hr.trans (closedBall_subset_closedBall (le_max_left _ _))⟩
+  have hfs : Function.support f ⊆ closedBall 0 (r + 1) :=
+    (subset_tsupport f).trans (hr.trans (closedBall_subset_closedBall (by linarith)))
   have hgs (n : ℕ) : Function.support (g n) ⊆ closedBall 0 (r + 1) := by
     refine (support_convolution_subset _).trans ?_
     rintro z ⟨x, hx, y, hy, rfl⟩
@@ -161,145 +312,20 @@ private theorem beurling_toLp_ae {f : ℂ → ℂ} (hf : ContDiff ℝ 1 f) (hc :
       simp
     rw [mem_closedBall_zero_iff]
     exact (norm_add_le _ _).trans (by linarith)
-  have hgc (n : ℕ) : HasCompactSupport (g n) :=
-    HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall _ _) (hgs n)
-  let G (n : ℕ) : testFunctions := ⟨g n, hg n, hgc n⟩
-  -- the derivative of the mollification
-  let dg (n : ℕ) : ℂ → ℂ :=
-    convolution ((φ n).normed volume) (dz f) (ContinuousLinearMap.lsmul ℝ ℝ) volume
-  have hdfc : HasCompactSupport (dz f) := hasCompactSupport_dz hc
-  have hdf : Continuous (dz f) := (contDiff_dz (m := 0) hf (by simp)).continuous
-  have hdzg (n : ℕ) : dz (g n) = dg n := by
-    funext z
-    have hD := hc.hasFDerivAt_convolution_right (ContinuousLinearMap.lsmul ℝ ℝ)
-      (μ := volume) (f := (φ n).normed volume) (φ n).continuous_normed.locallyIntegrable hf z
-    have hex : ConvolutionExistsAt ((φ n).normed volume) (fderiv ℝ f) z
-        ((ContinuousLinearMap.lsmul ℝ ℝ).precompR ℂ) volume :=
-      (hc.fderiv ℝ).convolutionExists_right _ (φ n).continuous_normed.locallyIntegrable
-        (hf.continuous_fderiv one_ne_zero) z
-    have happ (v : ℂ) : fderiv ℝ (g n) z v =
-        ∫ t, (φ n).normed volume t • fderiv ℝ f (z - t) v := by
-      rw [hD.fderiv, convolution_def, ContinuousLinearMap.integral_apply hex]
-      rfl
-    have hi (v : ℂ) : Integrable fun t ↦ (φ n).normed volume t • fderiv ℝ f (z - t) v :=
-      ((φ n).continuous_normed.smul (((hf.continuous_fderiv one_ne_zero).comp
-        (continuous_const.sub continuous_id)).clm_apply
-          continuous_const)).integrable_of_hasCompactSupport
-        ((φ n).hasCompactSupport_normed.smul_right)
-    change (1 / 2 : ℂ) * (fderiv ℝ (g n) z 1 - I * fderiv ℝ (g n) z I) =
-      ∫ t, (φ n).normed volume t • dz f (z - t)
-    rw [happ, happ, ← integral_const_mul I, ← integral_sub (hi 1) ((hi I).const_mul I),
-      ← integral_const_mul]
-    congr 1 with t
-    simp only [dz, real_smul]
-    ring
-  -- uniform estimates
-  have huni {h : ℂ → ℂ} (hh : Continuous h) (hhc : HasCompactSupport h) {ε : ℝ} (hε : 0 < ε) :
-      ∀ᶠ n in atTop, ∀ z, ‖convolution ((φ n).normed volume) h (ContinuousLinearMap.lsmul ℝ ℝ)
-        volume z - h z‖ ≤ ε := by
-    obtain ⟨δ, hδ, hδ'⟩ :=
-      Metric.uniformContinuous_iff.1 (hhc.uniformContinuous_of_continuous hh) ε hε
-    filter_upwards [hφ.eventually_lt_const hδ] with n hn z
-    rw [← dist_eq_norm]
-    refine (φ n).dist_normed_convolution_le hh.aestronglyMeasurable fun x hx ↦ (hδ' ?_).le
-    exact (mem_ball.1 hx).trans hn
-  -- convergence in `L²`
-  have hL2 : Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 (hfm.toLp f)) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    set V : ℝ := volume.real (closedBall (0 : ℂ) (r + 1))
-    have hV0 : 0 ≤ V := measureReal_nonneg
-    set η : ℝ := ε / (V + 1)
-    have : 0 < η := by positivity
-    filter_upwards [huni hf.continuous hc (show 0 < min η 1 by positivity)] with n hn
-    have hsub : testToLp (G n) - hfm.toLp f =
-        ((memLp_testFunction (G n)).sub hfm).toLp (g n - f) :=
-      (MemLp.toLp_sub (memLp_testFunction (G n)) hfm).symm
-    rw [dist_eq_norm, hsub]
-    refine (sq_lt_sq₀ (norm_nonneg _) hε.le).1 ?_
-    rw [norm_toLp_two]
-    have hbd (z : ℂ) : ‖‖(g n - f) z‖ ^ 2‖ ≤
-        (closedBall (0 : ℂ) (r + 1)).indicator (fun _ ↦ min η 1 ^ 2) z := by
-      rw [norm_pow, norm_norm, Pi.sub_apply]
-      by_cases hz : z ∈ closedBall (0 : ℂ) (r + 1)
-      · rw [indicator_of_mem hz]
-        gcongr
-        exact hn z
-      · have h1 : g n z = 0 := by
-          by_contra h
-          exact hz (hgs n h)
-        have h2 : f z = 0 := image_eq_zero_of_notMem_tsupport fun h ↦
-          hz (closedBall_subset_closedBall (by linarith) (hr h))
-        rw [h1, h2, indicator_of_notMem hz]
-        simp
-    have hle : ∫ z, ‖(g n - f) z‖ ^ 2 ≤ V * min η 1 ^ 2 := by
-      refine (Real.le_norm_self _).trans ((norm_integral_le_of_norm_le
-        ((integrable_indicator_iff measurableSet_closedBall).2
-          (integrableOn_const measure_closedBall_lt_top.ne)) (.of_forall hbd)).trans_eq ?_)
-      rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul]
-    refine hle.trans_lt ?_
-    have h1 : min η 1 ^ 2 ≤ η ^ 2 := by
-      gcongr
-      exact min_le_left _ _
-    have h2 : η * (V + 1) = ε := div_mul_cancel₀ _ (by positivity)
-    calc V * min η 1 ^ 2 ≤ V * η ^ 2 := by gcongr
-      _ < (V + 1) ^ 2 * η ^ 2 := by
-          refine mul_lt_mul_of_pos_right ?_ (by positivity)
-          nlinarith
-      _ = ε ^ 2 := by rw [← h2]; ring
-  -- pointwise convergence of the transforms
+  let G (n : ℕ) : testFunctions := ⟨g n, hg n,
+    HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall _ _) (hgs n)⟩
+  have hL2 : Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 (hfm.toLp f)) :=
+    tendsto_testToLp_of_uniform hfm (G := G) hgs hfs fun ε hε ↦
+      eventually_norm_convolution_normed_sub_le hφ hf.continuous hc hε
   have hpt (z : ℂ) : Tendsto (fun n ↦ testTransform (g n) z) atTop (𝓝 (testTransform f z)) := by
-    refine Tendsto.const_mul _ ?_
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    set R : ℝ := max (r + 1) ‖z‖ with hR
-    have hR0 : 0 ≤ R := le_trans (by linarith) (le_max_left _ _)
-    set η : ℝ := ε / (4 * R + 1)
-    have hη0 : 0 < η := by positivity
-    filter_upwards [huni hdf hdfc hη0] with n hn
-    have hdgs : Function.support (dg n - dz f) ⊆ closedBall 0 R := by
-      intro w hw
-      by_contra h
-      have h' : R < ‖w‖ := by simpa using h
-      have h1 : w ∉ tsupport (g n) := fun h1 ↦ by
-        have : ‖w‖ ≤ r + 1 := by
-          simpa using closure_minimal (hgs n) isClosed_closedBall h1
-        linarith [le_max_left (r + 1) ‖z‖]
-      have h2 : w ∉ tsupport f := fun h2 ↦ by
-        have : ‖w‖ ≤ r := by simpa using hr h2
-        linarith [le_max_left (r + 1) ‖z‖]
-      apply hw
-      rw [Pi.sub_apply, ← hdzg, dz_eq_zero_of_notMem_tsupport h1,
-        dz_eq_zero_of_notMem_tsupport h2, sub_zero]
-    have hdgc : Continuous (dg n) := by
-      rw [← hdzg]
-      exact (contDiff_dz (m := 0) (one_le_of_testFunction (G n)) (by simp)).continuous
-    have hdgcs : HasCompactSupport (dg n) := hdzg n ▸ hasCompactSupport_dz (hgc n)
-    have hsub : cauchyTransform (dg n - dz f) z =
-        cauchyTransform (dg n) z - cauchyTransform (dz f) z := by
-      have h := congrFun (cauchyTransform_add (f := dg n - dz f) (g := dz f) (hdgc.sub hdf)
-        (hdgcs.sub hdfc) hdf hdfc) z
-      rw [sub_add_cancel, Pi.add_apply] at h
-      rw [h, add_sub_cancel_right]
-    have hbd := norm_cauchyTransform_le_of_support_subset (f := dg n - dz f) (M := η) (r := R)
-      (R := R) (c := 0) (w := z) hR0 (.of_forall fun w ↦ by
-        rw [Pi.sub_apply]
-        exact hn w) hdgs (by simp [hR])
-    rw [dist_eq_norm, dz_cauchyTransform (one_le_of_testFunction (G n)) (hgc n),
-      dz_cauchyTransform hf hc, hdzg, ← hsub]
-    refine hbd.trans_lt ?_
-    have h2 : η * (4 * R + 1) = ε := div_mul_cancel₀ _ (by positivity)
-    nlinarith
-  -- conclusion
-  have hT := (beurling.continuous.tendsto _).comp hL2
-  simp only [Function.comp_def, beurling_testToLp] at hT
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hT).exists_seq_tendsto_ae
-  have hco : ∀ᵐ z, ∀ n, transformToLp (G n) z = testTransform (g n) z :=
-    ae_all_iff.2 fun n ↦ (memLp_testTransform (G n)).coeFn_toLp
-  filter_upwards [hae, hco] with z hz hz'
-  refine tendsto_nhds_unique hz ?_
-  simp only [hz']
-  exact (hpt z).comp hns.tendsto_atTop
+    refine tendsto_testTransform_of_uniform hf hc (G := G) hgs hfs (fun ε hε ↦ ?_) z
+    filter_upwards [eventually_norm_convolution_normed_sub_le hφ
+      (contDiff_dz (m := 0) hf (by simp)).continuous (hasCompactSupport_dz hc) hε] with n hn w
+    rw [show dz (G n : ℂ → ℂ) = _ from dz_convolution_normed hf hc (φ n)]
+    exact hn w
+  obtain ⟨ns, hns, hae⟩ := exists_seq_ae_tendsto_testTransform hL2
+  filter_upwards [hae] with z hz
+  exact tendsto_nhds_unique hz ((hpt z).comp hns.tendsto_atTop)
 
 private theorem testTransform_eq_integral {f : ℂ → ℂ} (hf : Integrable f) {x : ℂ}
     (hx : x ∉ tsupport f) : testTransform f x = ∫ y, f y / (x - y) ^ 2 := by
@@ -307,13 +333,13 @@ private theorem testTransform_eq_integral {f : ℂ → ℂ} (hf : Integrable f) 
   rw [testTransform, dz_cauchyTransform_of_notMem_tsupport hf hx, neg_mul_neg,
     mul_inv_cancel_left₀ hπ]
 
-/-- The kernel representation away from a closed neighbourhood of the support. -/
-private theorem beurling_ae_eq_integral_of_cthickening
-    (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ} (hs : IsCompact s)
-    (hf : ∀ᵐ x, x ∉ s → f x = 0) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᵐ x, x ∉ cthickening (2 * δ) s → beurling f x = ∫ y, (1 / (x - y) ^ 2) • f y := by
+/-- An `L²` function which vanishes off a compact set `s` is a limit of test functions supported
+in the `δ`-neighbourhood of `s`. -/
+private theorem exists_testFunctions_tendsto (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ}
+    (hs : IsCompact s) (hf : ∀ᵐ x, x ∉ s → f x = 0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ G : ℕ → testFunctions, (∀ n, tsupport (G n : ℂ → ℂ) ⊆ cthickening δ s) ∧
+      Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 f) := by
   set t := cthickening δ s
-  have htc : IsCompact t := hs.cthickening
   -- a cutoff
   obtain ⟨χ, hχ, hχr, hχt, hχ1⟩ : ∃ χ : ℂ → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
       tsupport χ ⊆ t ∧ ∀ x ∈ s, χ x = 1 := by
@@ -352,30 +378,23 @@ private theorem beurling_ae_eq_integral_of_cthickening
     rw [Lp.norm_def]
     exact ENNReal.toReal_le_of_le_ofReal hpos.le hle
   choose G hGs hGf using happ
-  have hL2 : Tendsto (fun n ↦ testToLp (G n)) atTop (𝓝 f) :=
-    tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hGf
-      tendsto_one_div_add_atTop_nhds_zero_nat)
-  have hT := (beurling.continuous.tendsto _).comp hL2
-  simp only [Function.comp_def, beurling_testToLp] at hT
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hT).exists_seq_tendsto_ae
-  have hco : ∀ᵐ z, ∀ n, transformToLp (G n) z = testTransform (G n) z :=
-    ae_all_iff.2 fun n ↦ (memLp_testTransform (G n)).coeFn_toLp
-  filter_upwards [hae, hco] with x hx hx' hxt
-  -- the kernel is square integrable on `t`
+  exact ⟨G, hGs, tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hGf
+    tendsto_one_div_add_atTop_nhds_zero_nat)⟩
+
+/-- At a point `x` at positive distance from a compact set `t`, the integral of the kernel against
+a function vanishing off `t` is a continuous linear functional on `L²`. -/
+private theorem exists_inner_eq_integral_kernel {t : Set ℂ} (ht : IsCompact t) {x : ℂ} {δ : ℝ}
+    (hδ : 0 < δ) (hfar : ∀ y ∈ t, δ ≤ ‖x - y‖) :
+    ∃ k : Lp ℂ 2 (volume : Measure ℂ), ∀ h : Lp ℂ 2 (volume : Measure ℂ),
+      (∀ᵐ y, y ∉ t → h y = 0) → inner ℂ k h = ∫ y, (1 / (x - y) ^ 2) • h y := by
   set k : ℂ → ℂ := t.indicator fun y ↦ 1 / (x - y) ^ 2 with hk
-  have hfar (y : ℂ) (hy : y ∈ t) : δ ≤ ‖x - y‖ := by
-    by_contra h
-    refine hxt ?_
-    rw [two_mul]
-    refine cthickening_cthickening_subset hδ.le hδ.le s ?_
-    exact mem_cthickening_of_dist_le x y δ t hy (by rw [dist_eq_norm]; exact (not_le.1 h).le)
   have hkm : MemLp k 2 volume := by
     have hkm' : AEStronglyMeasurable k volume :=
       ((measurable_const.div ((measurable_const.sub measurable_id).pow_const 2)).indicator
-        htc.measurableSet).aestronglyMeasurable
+        ht.measurableSet).aestronglyMeasurable
     refine MemLp.of_le (g := t.indicator fun _ ↦ (δ ^ 2)⁻¹) (memLp_indicator_const 2
-      htc.measurableSet.nullMeasurableSet _
-      (.inr htc.measure_lt_top.ne)) hkm' (.of_forall fun y ↦ ?_)
+      ht.measurableSet.nullMeasurableSet _ (.inr ht.measure_lt_top.ne)) hkm'
+      (.of_forall fun y ↦ ?_)
     by_cases hy : y ∈ t
     · have := hfar y hy
       rw [hk, indicator_of_mem hy, indicator_of_mem hy, norm_div, norm_one, norm_pow, one_div,
@@ -383,30 +402,46 @@ private theorem beurling_ae_eq_integral_of_cthickening
       gcongr
     · rw [hk, indicator_of_notMem hy, norm_zero]
       exact norm_nonneg _
-  -- hence the integrals are continuous in `f`
   have hkc : MemLp (fun y ↦ conj (k y)) 2 volume := hkm.star
-  have hinner (h : Lp ℂ 2 (volume : Measure ℂ)) (h0 : ∀ᵐ y, y ∉ t → h y = 0) :
-      inner ℂ (hkc.toLp _) h = ∫ y, (1 / (x - y) ^ 2) • h y := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hkc.coeFn_toLp, h0] with y h1 h2
-    rw [h1, RCLike.inner_apply, conj_conj, smul_eq_mul, mul_comm]
-    by_cases hy : y ∈ t
-    · rw [hk, indicator_of_mem hy]
-    · rw [h2 hy, mul_zero, mul_zero]
+  refine ⟨hkc.toLp _, fun h h0 ↦ ?_⟩
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hkc.coeFn_toLp, h0] with y h1 h2
+  rw [h1, RCLike.inner_apply, conj_conj, smul_eq_mul, mul_comm]
+  by_cases hy : y ∈ t
+  · rw [hk, indicator_of_mem hy]
+  · rw [h2 hy, mul_zero, mul_zero]
+
+/-- The kernel representation away from a closed neighbourhood of the support. -/
+private theorem beurling_ae_eq_integral_of_cthickening
+    (f : Lp ℂ 2 (volume : Measure ℂ)) {s : Set ℂ} (hs : IsCompact s)
+    (hf : ∀ᵐ x, x ∉ s → f x = 0) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᵐ x, x ∉ cthickening (2 * δ) s → beurling f x = ∫ y, (1 / (x - y) ^ 2) • f y := by
+  obtain ⟨G, hGs, hL2⟩ := exists_testFunctions_tendsto f hs hf hδ
+  set t := cthickening δ s
+  have htc : IsCompact t := hs.cthickening
+  obtain ⟨ns, hns, hae⟩ := exists_seq_ae_tendsto_testTransform hL2
+  filter_upwards [hae] with x hx hxt
+  have hfar (y : ℂ) (hy : y ∈ t) : δ ≤ ‖x - y‖ := by
+    by_contra h
+    refine hxt ?_
+    rw [two_mul]
+    refine cthickening_cthickening_subset hδ.le hδ.le s ?_
+    exact mem_cthickening_of_dist_le x y δ t hy (by rw [dist_eq_norm]; exact (not_le.1 h).le)
+  obtain ⟨k, hinner⟩ := exists_inner_eq_integral_kernel htc hδ hfar
   have hG0 (n : ℕ) : ∀ᵐ y, y ∉ t → testToLp (G n) y = 0 := by
     filter_upwards [(memLp_testFunction (G n)).coeFn_toLp] with y hy hyt
     exact hy.trans (image_eq_zero_of_notMem_tsupport fun h ↦ hyt (hGs n h))
   have hf0 : ∀ᵐ y, y ∉ t → f y = 0 := by
     filter_upwards [hf] with y hy hyt
     exact hy fun h ↦ hyt (self_subset_cthickening s h)
-  have hlim : Tendsto (fun n ↦ inner ℂ (hkc.toLp _) (testToLp (G n))) atTop
-      (𝓝 (inner ℂ (hkc.toLp _) f)) := tendsto_const_nhds.inner hL2
+  have hlim : Tendsto (fun n ↦ inner ℂ k (testToLp (G n))) atTop (𝓝 (inner ℂ k f)) :=
+    tendsto_const_nhds.inner hL2
   rw [hinner f hf0] at hlim
   refine tendsto_nhds_unique hx ((hlim.comp hns.tendsto_atTop).congr fun n ↦ ?_)
   have hxG : x ∉ tsupport (G (ns n) : ℂ → ℂ) := fun h ↦
     hxt (cthickening_mono (by linarith) s (hGs _ h))
-  rw [Function.comp_apply, hinner _ (hG0 _), hx', testTransform_eq_integral
+  rw [Function.comp_apply, hinner _ (hG0 _), testTransform_eq_integral
     ((one_le_of_testFunction _).continuous.integrable_of_hasCompactSupport
       (G (ns n)).property.2) hxG]
   refine integral_congr_ae ?_
