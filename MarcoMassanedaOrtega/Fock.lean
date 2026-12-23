@@ -475,7 +475,7 @@ theorem bessel (Cd : ℝ≥0) (δ : ℝ) (hδ : 0 < δ) :
   · rw [fockNorm_top_eq_eLpNorm hφ hf.continuous]
   · rw [fockNorm_of_ne_top hpt]
 
-/-- **Bessel (Carleson) inequality, per weight** (form used by M14, M16, M19). -/
+/-- **Bessel (Carleson) inequality, per weight**. -/
 theorem bessel_inequality {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) {Λ : Set ℂ} (hsep : IsRhoSeparated μ Λ) :
     ∃ B : ℝ≥0, ∀ f : ℂ → ℂ, MemFock φ μ p f → seqNorm φ p Λ f ≤ B * fockNorm φ μ p f := by
