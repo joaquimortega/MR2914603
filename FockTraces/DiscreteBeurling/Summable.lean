@@ -220,7 +220,8 @@ private theorem le_norm_sub_of_mem_rhoBall {μ : Measure ℂ} {Λ : Set ℂ} {δ
     (mul_le_mul_of_nonneg_left (le_max_right _ _) hδ.le).trans h1
   have h4 := dist_triangle_left b l z
   have h5 := dist_triangle z l b
-  rw [← dist_eq_norm, ← dist_eq_norm, dist_comm l b] at *
+  rw [← dist_eq_norm, ← dist_eq_norm]
+  rw [dist_comm l b] at h5
   have : δ / 2 / 2 * massRadius μ l = δ * massRadius μ l / 4 := by ring
   exact ⟨by linarith, by linarith [mul_pos hδ (hρ l)]⟩
 

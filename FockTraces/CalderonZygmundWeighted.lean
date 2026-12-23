@@ -113,6 +113,37 @@ private theorem lintegral_div_dual_rpow {p : ℝ} (hp : 1 < p) {W : ℂ → ℝ�
   conv_lhs => rw [h1, hvp]
   ring
 
+/-- If `E` fills at least half of `P`, then `|P*| ≤ 128 π |E|`. -/
+private theorem volume_squareStar_le_of_half {P : DSquare} {E : Set ℂ}
+    (h : volume (dyadicSquare P) ≤ 2 * volume E) :
+    volume (squareStar P) ≤ (128 * NNReal.pi : ℝ≥0) * volume E := by
+  calc volume (squareStar P)
+      = ENNReal.ofReal (64 * Real.pi) * volume (dyadicSquare P) := volume_squareStar P
+    _ ≤ ENNReal.ofReal (64 * Real.pi) * (2 * volume E) := by gcongr
+    _ = (128 * NNReal.pi : ℝ≥0) * volume E := by
+      have h2 : ENNReal.ofReal (64 * Real.pi) * 2 = (128 * NNReal.pi : ℝ≥0) := by
+        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_coe_nnreal]
+        congr 1
+        push_cast [NNReal.coe_real_pi]
+        ring
+      rw [← mul_assoc, h2]
+
+/-- A common factor of two masses comes out of the product of their powers `1/q` and `1/p`. -/
+private theorem rpow_mul_rpow_le_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
+    {x y x' y' C : ℝ≥0∞} (hx : x ≤ C * x') (hy : y ≤ C * y') :
+    x ^ (1 / q) * y ^ (1 / p) ≤ C * (x' ^ (1 / q) * y' ^ (1 / p)) := by
+  have hip : (0 : ℝ) ≤ 1 / p := one_div_nonneg.2 hpq.pos.le
+  have hiq : (0 : ℝ) ≤ 1 / q := one_div_nonneg.2 hpq.symm.pos.le
+  have hsum : 1 / q + 1 / p = 1 := by
+    rw [add_comm]
+    simpa only [one_div] using hpq.inv_add_inv_eq_one
+  calc x ^ (1 / q) * y ^ (1 / p) ≤ (C * x') ^ (1 / q) * (C * y') ^ (1 / p) := by gcongr
+    _ = (C ^ (1 / q) * C ^ (1 / p)) * (x' ^ (1 / q) * y' ^ (1 / p)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hip, ENNReal.mul_rpow_of_nonneg _ _ hiq]
+        ring
+    _ = _ := by rw [← ENNReal.rpow_add_of_nonneg _ _ hiq hip, hsum, ENNReal.rpow_one]
+
 /-- **One term of the sparse sum**, tested against `h W`, is controlled by the maximal functions of
 `F / v` for `v dm` and of `h` for `W dm` on the set `E ⊆ P`. -/
 private theorem exists_sparse_term_le {p q : ℝ} (hpq : p.HolderConjugate q) {W : ℂ → ℝ≥0∞}
@@ -130,7 +161,6 @@ private theorem exists_sparse_term_le {p q : ℝ} (hpq : p.HolderConjugate q) {W
   have hp0 : 0 < p := hpq.pos
   have hq0 : 0 < q := hpq.symm.pos
   have hip : (0 : ℝ) ≤ 1 / p := by positivity
-  have hiq : (0 : ℝ) ≤ 1 / q := by positivity
   set v := ApWeight.dual p W
   have hvm : Measurable v := hW.measurable_dual
   set μv := volume.withDensity v
@@ -156,17 +186,7 @@ private theorem exists_sparse_term_le {p q : ℝ} (hpq : p.HolderConjugate q) {W
   set vB := ∫⁻ z in ball c r, v z
   set wE := ∫⁻ z in E, W z
   set vE := ∫⁻ z in E, v z
-  have hvol : V ≤ (128 * NNReal.pi : ℝ≥0) * volume E := by
-    calc V = ENNReal.ofReal (64 * Real.pi) * volume (dyadicSquare P) := volume_squareStar P
-      _ ≤ ENNReal.ofReal (64 * Real.pi) * (2 * volume E) := by gcongr
-      _ = (128 * NNReal.pi : ℝ≥0) * volume E := by
-        have h2 : ENNReal.ofReal (64 * Real.pi) * 2 = (128 * NNReal.pi : ℝ≥0) := by
-          rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity),
-            ← ENNReal.ofReal_coe_nnreal]
-          congr 1
-          push_cast [NNReal.coe_real_pi]
-          ring
-        rw [← mul_assoc, h2]
+  have hvol : V ≤ (128 * NNReal.pi : ℝ≥0) * volume E := volume_squareStar_le_of_half hEv
   obtain ⟨hwE, hvE⟩ := hC c r E hr hEB hvol
   have hwBv : μw (ball c r) = wB := withDensity_apply _ measurableSet_ball
   have hvBv : μv (ball c r) = vB := withDensity_apply _ measurableSet_ball
@@ -183,16 +203,8 @@ private theorem exists_sparse_term_le {p q : ℝ} (hpq : p.HolderConjugate q) {W
     exact lintegral_mono_set (dyadicSquare_subset_squareStar P)
   have hA : vB * wB / V ≤ (Ap : ℝ≥0∞) ^ (1 / p) * (wB ^ (1 / q) * vB ^ (1 / p)) :=
     mul_div_le_of_mul_rpow_le hpq (hAp c r hr)
-  have hC1 : wB ^ (1 / q) * vB ^ (1 / p) ≤ C * (wE ^ (1 / q) * vE ^ (1 / p)) := by
-    have hsum : 1 / q + 1 / p = 1 := by
-      rw [add_comm]
-      simpa only [one_div] using hpq.inv_add_inv_eq_one
-    calc wB ^ (1 / q) * vB ^ (1 / p) ≤ (C * wE) ^ (1 / q) * (C * vE) ^ (1 / p) := by
-          gcongr
-      _ = ((C : ℝ≥0∞) ^ (1 / q) * (C : ℝ≥0∞) ^ (1 / p)) * (wE ^ (1 / q) * vE ^ (1 / p)) := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hip, ENNReal.mul_rpow_of_nonneg _ _ hiq]
-          ring
-      _ = _ := by rw [← ENNReal.rpow_add_of_nonneg _ _ hiq hip, hsum, ENNReal.rpow_one]
+  have hC1 : wB ^ (1 / q) * vB ^ (1 / p) ≤ C * (wE ^ (1 / q) * vE ^ (1 / p)) :=
+    rpow_mul_rpow_le_of_le_mul hpq hwE hvE
   have hX : m₁ * vE ^ (1 / p) ≤
       (∫⁻ z in E, uncenteredMaximalFunction μv G z ^ p ∂μv) ^ (1 / p) := by
     have hvE' : μv E = vE := withDensity_apply _ hEm

@@ -427,6 +427,42 @@ private theorem rpow_average_ball_le {μ : Measure ℂ} {δ₁ p : ℝ} (hρ : �
   refine (mul_le_mul_left h8 _).trans_eq ?_
   ring
 
+/-- The `p`-th power of the term of `b`. -/
+private theorem rpow_term_le
+    (T : Lp ℂ 2 (volume : Measure ℂ) →L[ℂ] Lp ℂ 2 (volume : Measure ℂ)) {μ : Measure ℂ}
+    {δ₁ p : ℝ} (hρ : ∀ z, 0 < massRadius μ z) (hδ₁ : 0 < δ₁) (hp0 : 0 < p) (s : Finset ℂ)
+    (d : ℂ → ℂ) (b : ℂ) :
+    (ENNReal.ofReal (massRadius μ b) *
+        (ENNReal.ofReal (Real.pi * (δ₁ * massRadius μ b) ^ 2))⁻¹ *
+        (‖T‖ₑ * (s : Set ℂ).indicator (fun l ↦ ‖d l‖ₑ) b)) ^ p ≤
+      ENNReal.ofReal ((‖T‖ / (Real.pi * δ₁ ^ 2)) ^ p) * (s : Set ℂ).indicator
+        (fun l ↦ ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p)) b := by
+  have hρb := hρ b
+  by_cases h : b ∈ s
+  swap
+  · rw [indicator_of_notMem (by simpa using h), mul_zero, mul_zero,
+      ENNReal.zero_rpow_of_pos hp0]
+    exact zero_le
+  set V : ℝ := Real.pi * δ₁ ^ 2 with hVdef
+  have : 0 < V := by positivity
+  have h1 : massRadius μ b * (Real.pi * (δ₁ * massRadius μ b) ^ 2)⁻¹ * (‖T‖ * ‖d b‖) =
+      ‖T‖ / V * (‖d b‖ / massRadius μ b) := by
+    have h2 : Real.pi * (δ₁ * massRadius μ b) ^ 2 = V * massRadius μ b ^ 2 := by
+      simp only [hVdef]
+      ring
+    rw [h2]
+    field_simp
+  have h3 : ENNReal.ofReal (massRadius μ b) *
+      (ENNReal.ofReal (Real.pi * (δ₁ * massRadius μ b) ^ 2))⁻¹ * (‖T‖ₑ * ‖d b‖ₑ) =
+      ENNReal.ofReal (‖T‖ / V * (‖d b‖ / massRadius μ b)) := by
+    have : 0 < δ₁ * massRadius μ b := mul_pos hδ₁ hρb
+    rw [← h1, ENNReal.ofReal_mul (p := massRadius μ b * _) (by positivity),
+      ENNReal.ofReal_mul hρb.le, ENNReal.ofReal_inv_of_pos (by positivity),
+      ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm]
+  rw [indicator_of_mem (Finset.mem_coe.2 h), indicator_of_mem (Finset.mem_coe.2 h), h3,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le,
+    Real.mul_rpow (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity)]
+
 /-- The estimate of the finite sum at one point `b` of `Λ`, by the integral of `T f` over
 `D^δ(b)` and the term of `b`. -/
 private theorem ofReal_norm_sum_erase_le
@@ -446,10 +482,10 @@ private theorem ofReal_norm_sum_erase_le
             (fun l ↦ ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p)) b) := by
   have hp0 : 0 < p := by linarith
   have hρb := hρ b
-  set r : ℝ := δ₁ * massRadius μ b with hr
+  set r : ℝ := δ₁ * massRadius μ b
   have : 0 < r := mul_pos hδ₁ hρb
-  set V : ℝ := Real.pi * δ₁ ^ 2 with hVdef
-  have hV : 0 < V := by positivity
+  set V : ℝ := Real.pi * δ₁ ^ 2
+  have : 0 < V := by positivity
   set f := testFunction μ δ₁ s d
   set f' := testFunction μ δ₁ (s.erase b) d
   set g := f - f'
@@ -509,26 +545,8 @@ private theorem ofReal_norm_sum_erase_le
     rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le,
       ENNReal.ofReal_mul hρb.le, ofReal_norm]
   have hZp : Z ^ p ≤ ENNReal.ofReal ((‖T‖ / V) ^ p) * (s : Set ℂ).indicator
-      (fun l ↦ ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p)) b := by
-    by_cases h : b ∈ s
-    · have hZ' : Z = ENNReal.ofReal (‖T‖ / V * (‖d b‖ / massRadius μ b)) := by
-        have h1 : massRadius μ b * (Real.pi * r ^ 2)⁻¹ * (‖T‖ * ‖d b‖) =
-            ‖T‖ / V * (‖d b‖ / massRadius μ b) := by
-          have h5 : Real.pi * r ^ 2 = V * massRadius μ b ^ 2 := by
-            simp only [hr, hVdef]
-            ring
-          rw [h5]
-          field_simp
-        rw [← h1, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hρb.le,
-          ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_mul (norm_nonneg _),
-          ofReal_norm, ofReal_norm, hZ, show e = ‖d b‖ₑ from
-            indicator_of_mem (Finset.mem_coe.2 h) _]
-      rw [hZ', indicator_of_mem (Finset.mem_coe.2 h),
-        ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le,
-        Real.mul_rpow (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity)]
-    · have he : e = 0 := indicator_of_notMem (by simpa using h) _
-      rw [hZ, he, mul_zero, mul_zero, ENNReal.zero_rpow_of_pos hp0]
-      exact zero_le
+      (fun l ↦ ENNReal.ofReal ((‖d l‖ / massRadius μ l) ^ p)) b :=
+    rpow_term_le T hρ hδ₁ hp0 s d b
   rw [hlhs]
   refine (ENNReal.rpow_le_rpow hYZ hp0.le).trans ?_
   refine (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hp.le).trans ?_
