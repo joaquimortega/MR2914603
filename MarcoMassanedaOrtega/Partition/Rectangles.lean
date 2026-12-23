@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import AnalysisToolkit.Measures.MassRadius
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
