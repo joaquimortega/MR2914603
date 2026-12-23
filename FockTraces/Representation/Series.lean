@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Complex.Liouville
 
 Let `g` be entire with simple zeros `Λ`, `a ∈ Λ`, `d_λ = f(λ)/g'(λ)` and
 `G(z) = d_a/(z - a) + ∑_{λ ≠ a} d_λ (z - a)^m / ((λ - a)^m (z - λ))`.  Then `g G` is entire and
-agrees with `f` on `Λ` (`differentiable_pvSeries`, `pvEntire_eq`), so `h = f/g - G` is entire.  If
+agrees with `f` on `Λ` (`differentiable_pvEntire`, `pvEntire_eq`), so `h = f/g - G` is entire.  If
 `f/g` is bounded off the discs `D(λ, ε r(λ))`, then `h(z) = o(|z|^m)`, so `h` is a polynomial of
 degree `< m`, and its coefficients are the numbers `laurentCoeff f g a k`.
 
@@ -96,14 +96,6 @@ variable (hg : Differentiable ℂ g)
   (hsum : Summable fun l : ↥(zeroSet g \ {a}) ↦ ‖pvCoeff f g a m l‖)
 
 include hg hsum
-
-/-- The series `pvSeries` converges everywhere. -/
-theorem summable_pvSeries (z : ℂ) :
-    Summable fun l : ↥(zeroSet g \ {a}) ↦ pvCoeff f g a m l * dslope g l z := by
-  obtain ⟨K, hK⟩ := exists_norm_dslope_le hg (‖z‖ + 1)
-  refine Summable.of_norm_bounded (hsum.mul_right K) fun l ↦ ?_
-  rw [norm_mul]
-  exact mul_le_mul_of_nonneg_left (hK l l.property.1 z (by simp)) (norm_nonneg _)
 
 /-- The series `pvSeries` is entire. -/
 theorem differentiable_pvSeries : Differentiable ℂ (pvSeries f g a m) := by
