@@ -21,8 +21,8 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
-/-- The conclusion of Lemma 8: `d ↦ (ρ(λ')^N ∑_{λ ≠ λ'} |d_λ| / |λ' - λ|^{N+1})_{λ'}` is bounded from
-`ℓ^p(ρ⁻¹)` to `ℓ^p`, `p < ∞`. -/
+/-- The conclusion of Lemma 8: `d ↦ (ρ(λ')^N ∑_{λ ≠ λ'} |d_λ| / |λ' - λ|^{N+1})_{λ'}` is bounded
+from `ℓ^p(ρ⁻¹)` to `ℓ^p`, `p < ∞`. -/
 def HasTailBound (μ : Measure ℂ) (Λ : Set ℂ) (p : ℝ) (N : ℕ) : Prop :=
   ∃ C : ℝ≥0, ∀ d : ℂ → ℂ,
     ∑' b : Λ, (ENNReal.ofReal (massRadius μ b ^ N) *

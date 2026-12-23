@@ -50,7 +50,7 @@ theorem theorem2_tau_one {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (c : ℂ → 
 theorem theorem2_tau_rpow {τ : ℂ → ℂ} (hτ : IsSigmaType τ) {p : ℝ} (hp : 1 < p) (c : ℂ → ℂ) :
     (∃ f, MemBargmann p f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
       Summable (fun l : zeroSet τ ↦ ‖c l‖ ^ p * Real.exp (-(p * ‖(l : ℂ)‖ ^ 2))) ∧
-      ∃ S : ℂ → ℂ, HasTransform τ zeroSet τ c 1 S ∧
+      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 1 S ∧
         Summable fun b : zeroSet τ ↦ ‖S b‖ ^ p := by
   sorry
 
@@ -58,8 +58,8 @@ theorem theorem2_tau_rpow {τ : ℂ → ℂ} (hτ : IsSigmaType τ) {p : ℝ} (h
 theorem theorem2_tau_top {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (h0 : τ 0 = 0) (c : ℂ → ℂ) :
     (∃ f, MemBargmannTop f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
       (∃ M : ℝ, ∀ l ∈ zeroSet τ, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
-      RegularizedBounded τ zeroSet τ c ∧
-      ∃ S : ℂ → ℂ, HasTransform τ zeroSet τ c 2 S ∧ ∃ M : ℝ, ∀ b ∈ zeroSet τ, ‖S b‖ ≤ M := by
+      RegularizedBounded τ (zeroSet τ) c ∧
+      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 2 S ∧ ∃ M : ℝ, ∀ b ∈ zeroSet τ, ‖S b‖ ≤ M := by
   sorry
 
 /-- **Theorem 2**, `p = 1`. -/
@@ -85,7 +85,8 @@ theorem theorem2_top (c : ℂ → ℂ) :
     (∃ f, MemBargmannTop f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
       (∃ M : ℝ, ∀ l ∈ squareLattice, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
       RegularizedBounded sigma squareLattice c ∧
-      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 2 S ∧ ∃ M : ℝ, ∀ b ∈ squareLattice, ‖S b‖ ≤ M := by
+      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 2 S ∧
+        ∃ M : ℝ, ∀ b ∈ squareLattice, ‖S b‖ ≤ M := by
   sorry
 
 end FockTraces
