@@ -9,7 +9,6 @@ public import FockTraces.DiscreteBeurling
 public import FockTraces.Necessity
 public import FockTraces.Representation.PrincipalValue
 public import FockTraces.Sufficiency
-import MarcoMassanedaOrtega.Fock
 
 /-!
 # The main theorems (Section 3)
@@ -33,16 +32,6 @@ open scoped ENNReal NNReal
 @[expose] public noncomputable section
 
 namespace FockTraces
-
-/-! ### Principal values -/
-
-/-- The zeros of a multiplier, one of them removed, are locally finite. -/
-private theorem finite_zeroSet_sdiff_inter_ball {φ : ℂ → ℝ} {μ : Measure ℂ}
-    (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (b : ℂ) (R : ℝ) :
-    (zeroSet g \ {b} ∩ ball 0 R).Finite := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  exact (finite_inter_closedBall hμ hg.separated 0 R).subset
-    (inter_subset_inter sdiff_subset ball_subset_closedBall)
 
 /-! ### The conditions only depend on the values on `Λ` -/
 
@@ -106,6 +95,15 @@ private theorem exists_memFock_iff_two {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
   obtain rfl | rfl : n = 1 ∨ n = 2 := by lia
   exacts [h.1, h.2]
 
+/-- Lemma 8 holds for `N = 2` if `p > 2` and Lemma 3 holds with some `t > 1/2`. -/
+private theorem hasTailBound_two {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t)
+    (ht2 : 1 / 2 < t) : HasTailBound μ (zeroSet g) p 2 := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  refine lemma8_ii hμ ht hg.separated (by linarith) ?_
+  rw [div_lt_iff₀ ht.1, Nat.cast_ofNat]
+  linarith
+
 /-- Condition (c) follows from condition (a) if `ρ^{p-2}` is an `A_p` weight (Theorem 15). -/
 private theorem transformSummable_two {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 < p)
@@ -120,7 +118,8 @@ private theorem transformSummable_two {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
     fun b l ↦ by rw [div_div, sub_sq_comm]
   simp only [e] at h1 h2
   refine ⟨fun b ↦ ∑' l : ↥(zeroSet g \ {b}), c l / (deriv g l * ((l : ℂ) - b) ^ 2),
-    fun b hb ↦ hasPVSum_of_summable (finite_zeroSet_sdiff_inter_ball hφ hg b) (h1 b hb).of_norm, ?_⟩
+    fun b hb ↦ hasPVSum_of_summable (hg.finite_inter_ball_of_subset hφ sdiff_subset)
+      (h1 b hb).of_norm, ?_⟩
   simp only [Nat.add_one_sub_one, pow_one]
   exact h2.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hd)
 
@@ -146,7 +145,8 @@ private theorem transformSummable_one_iff {φ : ℂ → ℝ} {μ : Measure ℂ}
         ‖∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b) ^ n)‖ := by
   have hpv : HasTransform g (zeroSet g) c n fun b ↦
       ∑' l : ↥(zeroSet g \ {b}), c l / (deriv g l * ((l : ℂ) - b) ^ n) :=
-    fun b hb ↦ hasPVSum_of_summable (finite_zeroSet_sdiff_inter_ball hφ hg b) (hs b hb).of_norm
+    fun b hb ↦ hasPVSum_of_summable (hg.finite_inter_ball_of_subset hφ sdiff_subset)
+      (hs b hb).of_norm
   have h0 : ∀ (b : ℂ) (x : ℂ), 0 ≤ massRadius μ b ^ (n - 1) * ‖x‖ := fun b x ↦
     mul_nonneg (pow_nonneg (massRadius_nonneg μ b) _) (norm_nonneg x)
   constructor
@@ -154,7 +154,7 @@ private theorem transformSummable_one_iff {φ : ℂ → ℝ} {μ : Measure ℂ}
     simp only [Real.rpow_one] at h
     rw [tsum_ofReal_lt_top_iff fun b : zeroSet g ↦ h0 b (S b)] at h
     refine h.congr fun b ↦ ?_
-    rw [tendsto_nhds_unique (hS b b.property) (hpv b b.property)]
+    rw [(hS b b.property).unique (hpv b b.property)]
   · intro h
     refine ⟨_, hpv, ?_⟩
     simp only [Real.rpow_one]
@@ -274,12 +274,7 @@ theorem theorem12_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeigh
     (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
       seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
         TransformSummable μ g (zeroSet g) p c 1 := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  have hN : HasTailBound μ (zeroSet g) p 2 := by
-    refine lemma8_ii hμ ht hg.separated (by linarith) ?_
-    rw [div_lt_iff₀ ht.1, Nat.cast_ofNat]
-    linarith
-  exact exists_memFock_iff_muckenhoupt hφ hg (by linarith) hN hA c
+  exact exists_memFock_iff_muckenhoupt hφ hg (by linarith) (hasTailBound_two hφ hg hp ht ht2) hA c
 
 /-- **Theorem 12(ii).** Let `2 < p < ∞` and let the inequality of Lemma 3 hold with some `t > 1/2`.
 There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a), (b) and (c) hold.  The paper states it when
@@ -290,12 +285,7 @@ theorem theorem12_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeig
     (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
       seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
         TransformSummable μ g (zeroSet g) p c 1 ∧ TransformSummable μ g (zeroSet g) p c 2 := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  have hN : HasTailBound μ (zeroSet g) p 2 := by
-    refine lemma8_ii hμ ht hg.separated (by linarith) ?_
-    rw [div_lt_iff₀ ht.1, Nat.cast_ofNat]
-    linarith
-  exact exists_memFock_iff_two hφ hg (by linarith) hN c
+  exact exists_memFock_iff_two hφ hg (by linarith) (hasTailBound_two hφ hg hp ht ht2) c
 
 /-- **Theorem 12(iii).** Let `2 < p < ∞`.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a)
 holds and (b') there is an integer `N > 1/t` such that, for `1 ≤ n ≤ N`,
@@ -319,9 +309,7 @@ theorem theorem12_iii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWei
       (lemma8_ii hμ ht hg.separated hp1 hN) c
   constructor
   · intro h
-    have hN : 1 / t < ((⌊1 / t⌋₊ + 1 : ℕ) : ℝ) := by
-      rw [Nat.cast_add_one]
-      exact Nat.lt_floor_add_one _
+    obtain ⟨N, hN⟩ := exists_nat_gt (1 / t)
     obtain ⟨hc, hS⟩ := (key _ hN).1 h
     exact ⟨hc, _, hN, hS⟩
   · rintro ⟨hc, N, hN, hS⟩
@@ -334,10 +322,8 @@ theorem transformSummable_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     TransformSummable μ g (zeroSet g) p f n := by
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨t, ht⟩ := exists_isLemma3Exponent Cd
-  set N := max (⌊1 / t⌋₊ + 1) n
-  have hN : 1 / t < (N : ℝ) := by
-    refine (Nat.lt_floor_add_one _).trans_le ?_
-    exact_mod_cast le_max_left (⌊1 / t⌋₊ + 1) n
+  obtain ⟨M, hM⟩ := exists_nat_gt (1 / t)
+  have hN : 1 / t < ((max M n : ℕ) : ℝ) := hM.trans_le (Nat.cast_le.2 (le_max_left M n))
   exact transformSummable_of_hasTailBound hφ hg hp
     (lemma8_ii hμ (ht μ hμ) hg.separated hp hN) hf hn (le_max_right _ _)
 
@@ -355,12 +341,11 @@ theorem theorem13 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   have h0' : (0 : ℂ) ∈ zeroSet g := h0
   constructor
   · rintro ⟨f, hf, hfc⟩
+    obtain ⟨N, hN⟩ := exists_nat_gt (1 / t)
     refine ⟨?_, (regularizedBounded_of_memFock hφ hg h0 hf).congr h0' hfc,
-      ⌊1 / t⌋₊ + 1, ?_, fun n hn _ ↦ (transformBounded_of_memFock hφ hg hf hn).congr hfc⟩
-    · rw [← seqNorm_congr hfc]
-      exact seqNorm_lt_top_of_memFock hφ le_top hg.separated hf
-    · rw [Nat.cast_add_one]
-      exact Nat.lt_floor_add_one _
+      N, hN, fun n hn _ ↦ (transformBounded_of_memFock hφ hg hf hn).congr hfc⟩
+    rw [← seqNorm_congr hfc]
+    exact seqNorm_lt_top_of_memFock hφ le_top hg.separated hf
   · rintro ⟨hc, hreg, N, hN, hS⟩
     exact exists_memFock_top_of_transformBounded hφ hg h0 ht hN hc hreg hS
 
