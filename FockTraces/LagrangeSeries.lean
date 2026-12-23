@@ -7,12 +7,13 @@ module
 
 public import FockTraces.Estimates
 public import FockTraces.Potentials
+public import FockTraces.Representation.PrincipalValue
 
 /-!
 # The regularized Lagrange interpolation series (Section 6)
 
-Common tools of the necessity and of the sufficiency: principal values, the identity (13) of the
-paper, and, for every centre `a ∈ Λ`, the entire function
+Common tools of the necessity and of the sufficiency: the identity (13) of the paper and, for
+every centre `a ∈ Λ`, the entire function
 `f_a(z) = d_a g(z)/(z - a) + g(z) ∑_{λ ≠ a} d_λ (z - a)^N/((λ - a)^N (z - λ))
   - g(z) ∑_{j < N} σ_j (z - a)^j`,
 with its values on `Λ`, its relation with the principal value `p.v. ∑_λ d_λ/(z - λ)`, and its
@@ -33,104 +34,10 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
-/-! ## Principal values -/
-
-section PVSum
-
-variable {Λ : Set ℂ} {a b : ℂ → ℂ} {s t : ℂ}
-
-lemma HasPVSum.congr (h : HasPVSum Λ a s) (hab : ∀ l ∈ Λ, a l = b l) : HasPVSum Λ b s :=
-  Tendsto.congr (fun _ ↦ finsum_mem_congr rfl fun l hl ↦ hab l hl.1) h
-
-lemma HasPVSum.add (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) (ha : HasPVSum Λ a s)
-    (hb : HasPVSum Λ b t) : HasPVSum Λ (fun l ↦ a l + b l) (s + t) :=
-  (Tendsto.add ha hb).congr fun R ↦ (finsum_mem_add_distrib (hfin R)).symm
-
-lemma HasPVSum.const_mul (c : ℂ) (ha : HasPVSum Λ a s) : HasPVSum Λ (fun l ↦ c * a l) (c * s) :=
-  (Tendsto.const_mul c ha).congr fun _ ↦ mul_finsum_mem _ _
-
-lemma HasPVSum.sub (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) (ha : HasPVSum Λ a s)
-    (hb : HasPVSum Λ b t) : HasPVSum Λ (fun l ↦ a l - b l) (s - t) := by
-  have := ha.add hfin (hb.const_mul (-1))
-  rw [neg_one_mul, ← sub_eq_add_neg] at this
-  exact this.congr fun l _ ↦ by ring
-
-lemma HasPVSum.finset_sum {ι : Type*} (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) (J : Finset ι)
-    {u : ι → ℂ → ℂ} {v : ι → ℂ} (h : ∀ j ∈ J, HasPVSum Λ (u j) (v j)) :
-    HasPVSum Λ (fun l ↦ ∑ j ∈ J, u j l) (∑ j ∈ J, v j) := by
-  classical
-  induction J using Finset.induction_on with
-  | empty => simp [HasPVSum]
-  | insert j J hj ih =>
-    simp only [Finset.sum_insert hj]
-    exact (h j (Finset.mem_insert_self _ _)).add hfin
-      (ih fun k hk ↦ h k (Finset.mem_insert_of_mem hk))
-
-lemma HasPVSum.unique (ha : HasPVSum Λ a s) (ha' : HasPVSum Λ a t) : s = t :=
-  tendsto_nhds_unique ha ha'
-
-/-- An absolutely convergent series has its sum as principal value. -/
-lemma hasPVSum_of_summable (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite)
-    (ha : Summable fun l : Λ ↦ a l) : HasPVSum Λ a (∑' l : Λ, a l) := by
-  classical
-  have hfin' : ∀ R : ℝ, ((↑) ⁻¹' ball (0 : ℂ) R : Set Λ).Finite := fun R ↦ by
-    refine ((hfin R).preimage (f := ((↑) : Λ → ℂ)) Subtype.val_injective.injOn).subset ?_
-    exact fun l hl ↦ ⟨l.property, hl⟩
-  have hS : Tendsto (fun R ↦ (hfin' R).toFinset) atTop atTop := by
-    refine tendsto_atTop_atTop.2 fun J ↦ ?_
-    obtain ⟨M, hM⟩ := (J.image fun l : Λ ↦ ‖(l : ℂ)‖).bddAbove
-    refine ⟨M + 1, fun R hR l hl ↦ ?_⟩
-    have : ‖(l : ℂ)‖ ≤ M := hM (Finset.mem_image_of_mem _ hl)
-    rw [Set.Finite.mem_toFinset, mem_preimage, mem_ball_zero_iff]
-    linarith
-  refine (ha.hasSum.comp hS).congr fun R ↦ ?_
-  have h1 : (∑ᶠ l ∈ Λ ∩ ball 0 R, a l) =
-      ∑ l ∈ (hfin' R).toFinset.map (Function.Embedding.subtype _), a l := by
-    refine finsum_mem_eq_sum_of_inter_support_eq _ ?_
-    congr 1
-    ext z
-    simp
-  rw [h1, Finset.sum_map]
-  rfl
-
-/-- A term that is left out of a principal value can be put back. -/
-lemma HasPVSum.of_sdiff_singleton (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
-    (h : HasPVSum (Λ \ {c}) a s) : HasPVSum Λ a (a c + s) := by
-  refine (Tendsto.const_add (a c) h).congr' ?_
-  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
-  have h1 : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
-    ext z
-    rcases eq_or_ne z c with rfl | hz
-    · simp [hc, hR]
-    · simp [hz]
-  have h2 : ((Λ \ {c}) ∩ ball 0 R).Finite :=
-    (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
-  have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
-  rw [h1, finsum_mem_insert _ h3 h2]
-
-/-- A term of a principal value can be left out. -/
-lemma HasPVSum.sdiff_singleton (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
-    (h : HasPVSum Λ a s) : HasPVSum (Λ \ {c}) a (s - a c) := by
-  have hfin' : ∀ R : ℝ, ((Λ \ {c}) ∩ ball 0 R).Finite := fun R ↦
-    (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
-  have h1 : Tendsto (fun R : ℝ ↦ (∑ᶠ l ∈ Λ ∩ ball 0 R, a l) - a c) atTop (𝓝 (s - a c)) :=
-    Tendsto.sub_const h _
-  refine h1.congr' ?_
-  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
-  have h2 : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
-    ext z
-    rcases eq_or_ne z c with rfl | hz
-    · simp [hc, hR]
-    · simp [hz]
-  have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
-  rw [h2, finsum_mem_insert _ h3 (hfin' R), add_sub_cancel_left]
-
-end PVSum
-
 /-! ## The identity (13) -/
 
 /-- The identity (13): `1/(w - m) + ∑_{j < N} w^j/m^{j+1} = w^N/(m^N (w - m))`. -/
-lemma identity13 {w m : ℂ} (hm : m ≠ 0) (hw : w - m ≠ 0) (N : ℕ) :
+private lemma identity13 {w m : ℂ} (hm : m ≠ 0) (hw : w - m ≠ 0) (N : ℕ) :
     1 / (w - m) + ∑ j ∈ Finset.range N, w ^ j / m ^ (j + 1) = w ^ N / (m ^ N * (w - m)) := by
   induction N with
   | zero => simp
@@ -144,10 +51,6 @@ lemma identity13 {w m : ℂ} (hm : m ≠ 0) (hw : w - m ≠ 0) (N : ℕ) :
 section Lp
 
 variable {ι : Type*} {p : ℝ} {X Y Z : ι → ℝ≥0∞}
-
-lemma tsum_rpow_ne_top_of_le (hp : 0 ≤ p) (h : ∀ i, X i ≤ Y i) (hY : ∑' i, Y i ^ p ≠ ∞) :
-    ∑' i, X i ^ p ≠ ∞ :=
-  ne_top_of_le_ne_top hY (_root_.tsum_le_tsum fun i ↦ ENNReal.rpow_le_rpow (h i) hp)
 
 lemma tsum_rpow_add_ne_top (hp : 1 ≤ p) (hX : ∑' i, X i ^ p ≠ ∞) (hY : ∑' i, Y i ^ p ≠ ∞) :
     ∑' i, (X i + Y i) ^ p ≠ ∞ := by
@@ -221,7 +124,7 @@ private lemma norm_le_of_ne {l : ℂ} (hl : l ≠ a) : 0 < ‖l - a‖ := by
   rwa [norm_pos_iff, sub_ne_zero]
 
 /-- `|g(z)/(z - λ)| ≲ 1/|λ - a|`, uniformly on compact sets. -/
-lemma exists_norm_dslope_le (hg : Differentiable ℂ g) (a : ℂ) (R : ℝ) :
+private lemma exists_norm_dslope_le (hg : Differentiable ℂ g) (a : ℂ) (R : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ z : ℂ, ‖z‖ ≤ R → ∀ l ∈ zeroSet g \ {a},
       ‖dslope g l z‖ ≤ K / ‖l - a‖ := by
   have hcont : Continuous (deriv g) :=
@@ -339,7 +242,7 @@ private lemma term_eq {z l : ℂ} (hz : g z ≠ 0) (hl : g l = 0) :
   simp only [div_eq_mul_inv, mul_inv]
   ring
 
-lemma summable_tailSeries (hg : Differentiable ℂ g)
+private lemma summable_tailSeries (hg : Differentiable ℂ g)
     (hd : Summable fun l : ↥(zeroSet g \ {a}) ↦ ‖d l‖ / dist a l ^ (N + 1)) {z : ℂ}
     (hz : g z ≠ 0) :
     Summable fun l : ↥(zeroSet g \ {a}) ↦ d l * (z - a) ^ N / ((l - a) ^ N * (z - l)) := by
@@ -369,9 +272,9 @@ lemma hasPVSum_tailSeries (hg : Differentiable ℂ g)
     (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
   have h1 := hasPVSum_of_summable (Λ := zeroSet g \ {a})
     (a := fun l ↦ d l * (z - a) ^ N / ((l - a) ^ N * (z - l))) hfin' (summable_tailSeries hg hd hz)
-  have h2 := HasPVSum.finset_sum hfin' (Finset.Ico s N)
-    (u := fun j l ↦ (z - a) ^ j * (d l / (l - a) ^ (j + 1)))
-    fun j hj ↦ (hT j hj).const_mul _
+  have h2 := HasPVSum.finsetSum hfin' (Finset.Ico s N)
+    (a := fun j l ↦ (z - a) ^ j * (d l / (l - a) ^ (j + 1)))
+    fun j hj ↦ (hT j hj).const_mul hfin' _
   refine (h1.sub hfin' h2).congr fun l hl ↦ ?_
   have hm : l - a ≠ 0 := sub_ne_zero.2 hl.2
   have hzl : z - l ≠ 0 := ne_of_zero hz hl.1
@@ -399,21 +302,6 @@ lemma IsMultiplier.finite_inter_ball (hφ : IsDoublingWeight φ μ) (hg : IsMult
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   exact (finite_inter_closedBall hμ hg.separated 0 R).subset
     (inter_subset_inter_right _ ball_subset_closedBall)
-
-lemma IsMultiplier.countable_zeroSet (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) :
-    (zeroSet g).Countable := by
-  refine (countable_iUnion fun n : ℕ ↦ (hg.finite_inter_ball hφ n).countable).mono fun z hz ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_gt ‖z‖
-  exact mem_iUnion.2 ⟨n, hz, mem_ball_zero_iff.2 hn⟩
-
-lemma IsMultiplier.deriv_ne_zero (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) {l : ℂ}
-    (hl : l ∈ zeroSet g) : deriv g l ≠ 0 := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  obtain ⟨C, R, δ, B⟩ := hg.exists_bounds hφ
-  have hρ := hμ.massRadius_pos l
-  have : 0 < C := zero_lt_one.trans_le B.one_le
-  have h : 0 < C⁻¹ * (Real.exp (φ l) / massRadius μ l) := by positivity
-  exact norm_pos_iff.1 (h.trans_le (B.le_deriv l hl))
 
 end Multiplier
 

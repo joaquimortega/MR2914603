@@ -31,6 +31,23 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
+private lemma countable_zeroSet {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+    (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) :
+    (zeroSet g).Countable := by
+  refine (countable_iUnion fun n : ℕ ↦ (hg.finite_inter_ball hφ n).countable).mono fun z hz ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖z‖
+  exact mem_iUnion.2 ⟨n, hz, mem_ball_zero_iff.2 hn⟩
+
+private lemma deriv_ne_zero {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+    (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) {l : ℂ}
+    (hl : l ∈ zeroSet g) : deriv g l ≠ 0 := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨C, R, δ, B⟩ := hg.exists_bounds hφ
+  have hρ := hμ.massRadius_pos l
+  have : 0 < C := zero_lt_one.trans_le B.one_le
+  have h : 0 < C⁻¹ * (Real.exp (φ l) / massRadius μ l) := by positivity
+  exact norm_pos_iff.1 (h.trans_le (B.le_deriv l hl))
+
 /-- The norm of `F^p_φ` is finite if `|f| e^{-φ} ≤ X_b` on the cell of every `b ∈ Λ` and
 `(X_b) ∈ ℓ^p`. -/
 private lemma memFock_of_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
@@ -41,7 +58,7 @@ private lemma memFock_of_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ 
     MemFock φ μ (ENNReal.ofReal p) f := by
   obtain ⟨hcover, hclosed, δ₁, R₁, C, -, -, -, -, hcell⟩ := hg.exists_cell_bounds hφ
   have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have : Countable (zeroSet g) := (hg.countable_zeroSet hφ).to_subtype
+  have : Countable (zeroSet g) := (countable_zeroSet hφ hg).to_subtype
   have he : ∀ z, ‖f z * (Real.exp (-φ z) : ℂ)‖ₑ = ENNReal.ofReal (‖f z‖ * Real.exp (-φ z)) := by
     intro z
     rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -94,7 +111,7 @@ theorem exists_memFock_of_transformSummable {φ : ℂ → ℝ} {μ : Measure ℂ
   have hFΛ : ∀ a ∈ zeroSet g, ∀ l ∈ zeroSet g, F a l = c l := fun a ha l hl ↦ by
     simp only [hF]
     rw [lagrangeSum_apply_zero hN1 ha hl]
-    exact div_mul_cancel₀ _ (hg.deriv_ne_zero hφ hl)
+    exact div_mul_cancel₀ _ (deriv_ne_zero hφ hg hl)
   have hpv : ∀ a ∈ zeroSet g, ∀ z, g z ≠ 0 →
       ∃ U, HasPVSum (zeroSet g) (fun l ↦ d l / (z - l)) U ∧ F a z = g z * U := by
     intro a ha z hz
@@ -103,7 +120,7 @@ theorem exists_memFock_of_transformSummable {φ : ℂ → ℝ} {μ : Measure ℂ
         have hj' := (Finset.mem_Ico.1 hj).2
         exact ((hS' (j + 1) (by lia) (by lia)).1 a ha).congr fun l _ ↦ by rw [hd, div_div]
     simp only [Finset.range_zero, Finset.sum_empty, add_zero, ← Finset.range_eq_Ico] at h
-    refine ⟨_, h.of_sdiff_singleton hfin ha, ?_⟩
+    refine ⟨_, h.insert_point hfin ha, ?_⟩
     simp only [hF]
     rw [lagrangeSum_eq ha hz, add_sub_assoc]
     simp_rw [mul_comm (S _ a)]
@@ -189,7 +206,7 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
   have hFΛ : ∀ a ∈ zeroSet g, ∀ l ∈ zeroSet g, F a l = c l := fun a ha l hl ↦ by
     simp only [hF]
     rw [lagrangeSum_apply_zero hN1 ha hl]
-    exact div_mul_cancel₀ _ (hg.deriv_ne_zero hφ hl)
+    exact div_mul_cancel₀ _ (deriv_ne_zero hφ hg hl)
   have hpv : ∀ a ∈ zeroSet g, ∀ z, g z ≠ 0 → ∃ U,
       HasPVSum (zeroSet g) (fun l ↦ d l / (z - l) + if l = a then 0 else d l / (l - a)) U ∧
         F a z = g z * (U - σ a 0) := by
@@ -204,7 +221,7 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
       h.congr fun l hl ↦ by
         have hla : l ≠ a := hl.2
         simp [hla]
-    refine ⟨_, h'.of_sdiff_singleton hfin ha, ?_⟩
+    refine ⟨_, h'.insert_point hfin ha, ?_⟩
     have hsplit : ∑ j ∈ Finset.range N, σ a j * (z - a) ^ j =
         σ a 0 + ∑ j ∈ Finset.Ico 1 N, (z - a) ^ j * S (j + 1) a := by
       rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by lia), pow_zero, mul_one]
@@ -230,15 +247,19 @@ theorem exists_memFock_top_of_transformBounded {φ : ℂ → ℝ} {μ : Measure 
     have hfin' : ∀ R : ℝ, ((zeroSet g \ {b}) ∩ ball 0 R).Finite := fun R ↦
       (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
     have h1 : HasPVSum ((zeroSet g \ {b}) \ {0}) k (-1 * S₀ b) := by
-      have h := (hS₀ b ⟨hb, hb0⟩).const_mul (-1)
-      rw [show zeroSet g \ {b, 0} = (zeroSet g \ {b}) \ {0} by
-        rw [Set.sdiff_sdiff, singleton_union]] at h
+      have h0b : HasPVSum ((zeroSet g \ {b}) \ {0})
+          (fun l ↦ c l / deriv g l * (1 / (l - b) - 1 / l)) (S₀ b) := by
+        rw [Set.sdiff_sdiff, singleton_union]
+        exact hS₀ b ⟨hb, hb0⟩
+      have hfin'' : ∀ R : ℝ, (((zeroSet g \ {b}) \ {0}) ∩ ball 0 R).Finite := fun R ↦
+        (hfin' R).subset (inter_subset_inter_left _ sdiff_subset)
+      have h := h0b.const_mul hfin'' (-1)
       refine h.congr fun l hl ↦ ?_
       have hl0 : l ≠ 0 := hl.2
       have hlb : l ≠ b := hl.1.2
       simp only [hk, ite_eq_right hl0, ite_eq_right hlb, hd]
       ring
-    have h2 := (h1.of_sdiff_singleton hfin' (c := 0) ⟨h0Λ, hb0.symm⟩).of_sdiff_singleton hfin hb
+    have h2 := (h1.insert_point hfin' (c := 0) ⟨h0Λ, hb0.symm⟩).insert_point hfin hb
     have h3 := hU.sub hfin hV
     have h4 : HasPVSum (zeroSet g) k (U - V) := h3.congr fun l _ ↦ by
       simp only [hk]

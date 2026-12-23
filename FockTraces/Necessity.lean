@@ -31,6 +31,24 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
+/-- A term of a principal value can be left out. -/
+private lemma sdiff_point {Λ : Set ℂ} {a : ℂ → ℂ} {s : ℂ}
+    (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
+    (h : HasPVSum Λ a s) : HasPVSum (Λ \ {c}) a (s - a c) := by
+  have hfin' : ∀ R : ℝ, ((Λ \ {c}) ∩ ball 0 R).Finite := fun R ↦
+    (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
+  have h1 : Tendsto (fun R : ℝ ↦ (∑ᶠ l ∈ Λ ∩ ball 0 R, a l) - a c) atTop (𝓝 (s - a c)) :=
+    Tendsto.sub_const h _
+  refine h1.congr' ?_
+  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
+  have h2 : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
+    ext z
+    rcases eq_or_ne z c with rfl | hz
+    · simp [hc, hR]
+    · simp [hz]
+  have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
+  rw [h2, finsum_mem_insert _ h3 (hfin' R), add_sub_cancel_left]
+
 /-- The powers are separated by the `N`-th roots of unity. -/
 private lemma norm_le_of_roots {N m : ℕ} (hm : m < N) {ω : ℂ} (hω : IsPrimitiveRoot ω N)
     (a : ℕ → ℂ) :
@@ -322,7 +340,7 @@ theorem regularizedBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
         have hla : l ≠ a := hl.2
         simp only [ite_eq_right hla, hd]
         ring
-    have h' := h.of_sdiff_singleton hfin ha
+    have h' := h.insert_point hfin ha
     simp only [ite_true, add_zero] at h'
     have e : d a / (z - a) + (f z / g z - L a - f a / (deriv g a * (z - a))) =
         f z / g z - L a := by
@@ -339,8 +357,8 @@ theorem regularizedBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ
     have hfin' : ∀ R : ℝ, ((zeroSet g \ {b}) ∩ ball 0 R).Finite := fun R ↦
       (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
     have h1 := (hpv 0 h0Λ).sub hfin (hpv b hb.1)
-    have h2 := (h1.sdiff_singleton hfin hb.1).sdiff_singleton hfin' (c := 0) ⟨h0Λ, hb0.symm⟩
-    have h3 := h2.const_mul (-1)
+    have h2 := sdiff_point hfin' (c := 0) ⟨h0Λ, hb0.symm⟩ (sdiff_point hfin hb.1 h1)
+    have h3 := h2.const_mul (fun R ↦ (hfin' R).subset (inter_subset_inter_left _ sdiff_subset)) (-1)
     dsimp only
     rw [show zeroSet g \ {b, 0} = (zeroSet g \ {b}) \ {0} by
       rw [Set.sdiff_sdiff, singleton_union]]
