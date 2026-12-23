@@ -4,3 +4,6 @@ public import MarcoMassanedaOrtega.Regularization
 public import MarcoMassanedaOrtega.Local
 public import MarcoMassanedaOrtega.Metric
 public import MarcoMassanedaOrtega.Examples
+public import MarcoMassanedaOrtega.Separated
+public import MarcoMassanedaOrtega.Fock
+public import MarcoMassanedaOrtega.MultiplierBasic
