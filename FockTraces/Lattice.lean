@@ -232,9 +232,8 @@ private theorem exists_tsum_sq_le_of_far {μ : Measure ℂ} {Cd : ℝ≥0} (hμ 
       exact Real.rpow_le_rpow_of_nonpos (lt_trans (by positivity) h1) h2 (by linarith)
     refine le_trans (le_of_eq ?_) (mul_le_mul_right hc _)
     have hvol : volume (rhoBall μ l (δ' / 2)) =
-        ENNReal.ofReal ((δ' / 2 * massRadius μ l) ^ 2 * Real.pi) := by
-      rw [rhoBall, Complex.volume_ball, ENNReal.ofReal_mul (sq_nonneg _),
-        ENNReal.ofReal_pow (by positivity), ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
+        ENNReal.ofReal (Real.pi * (δ' / 2 * massRadius μ l) ^ 2) :=
+      volume_ball_eq_ofReal _ (by positivity)
     rw [hvol, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hK.le]
     congr 1
     have : (0 : ℝ) < (3 / 2) ^ (2 + s) := by positivity
