@@ -42,16 +42,6 @@ namespace FockTraces
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g f : ℂ → ℂ}
 
-/-- The zeros of a multiplier are simple. -/
-private theorem deriv_ne_zero_of_mem (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g) :
-    ∀ l ∈ zeroSet g, deriv g l ≠ 0 := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  obtain ⟨C, R, δ, hb⟩ := hg.exists_bounds hφ
-  intro l hl
-  have hC : 0 < C := one_pos.trans_le hb.one_le
-  have hρ := hμ.massRadius_pos l
-  exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) (hb.le_deriv l hl))
-
 private theorem zeros_nonempty (hg : IsMultiplier φ μ g) : (zeroSet g).Nonempty := by
   obtain ⟨R, hR⟩ := hg.dense
   obtain ⟨l, hl, -⟩ := hR 0
@@ -155,7 +145,7 @@ private theorem exists_div_eq_series (hφ : IsDoublingWeight φ μ) (hg : IsMult
   set ε : ℝ := min (δ / 2) (1 / 12)
   have hε0 : 0 < ε := lt_min (half_pos hb.δ_pos) (by norm_num)
   have hC : 0 < C := one_pos.trans_le hb.one_le
-  refine div_eq_series_add_sum hg.differentiable hf.1 hsum (deriv_ne_zero_of_mem hφ hg) ha hm hsum'
+  refine div_eq_series_add_sum hg.differentiable hf.1 hsum (hg.deriv_ne_zero_of_mem hφ) ha hm hsum'
     (fun w ↦ hμ.massRadius_pos w) (massRadius_le_add_dist μ) hb.separated hM hε0
     (min_le_left _ _) (min_le_right _ _) (Cq := Mf * C * (1 + 1 / ε)) (fun w hw ↦ ?_) hz
   have hρ := hμ.massRadius_pos w
@@ -174,16 +164,6 @@ private theorem exists_div_eq_series (hφ : IsDoublingWeight φ μ) (hg : IsMult
   rw [norm_div, div_le_iff₀ hg0]
   refine (hMf w).trans (le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hlow (by positivity)))
   field_simp
-
-/-- The identity (13) of the paper. -/
-private theorem one_div_sub_add_sum {w u : ℂ} (hu : u ≠ 0) (hwu : w - u ≠ 0) (m : ℕ) :
-    1 / (w - u) + ∑ j ∈ Finset.range m, w ^ j / u ^ (j + 1) = w ^ m / (u ^ m * (w - u)) := by
-  induction m with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ← add_assoc, ih]
-    field_simp
-    ring
 
 /-- Formula (10) with an arbitrary point `a ∈ Λ` in place of `0`: for `f ∈ F^∞_φ` and `z ∉ Λ`,
 `f(z)/g(z) = c + d_a/(z - a) + p.v. ∑_{λ ≠ a} d_λ (1/(z - λ) + 1/(λ - a))`,
@@ -219,7 +199,7 @@ theorem hasPVSum_of_memFock_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
   refine (h1.sub hfin h2).congr fun l hl ↦ ?_
   have hla : (l : ℂ) - a ≠ 0 := sub_ne_zero.2 hl.2
   have hzl : z - l ≠ 0 := sub_ne_zero.2 fun h ↦ hz (h ▸ hl.1)
-  have hid := one_div_sub_add_sum (w := z - a) (u := l - a) hla (by simpa using hzl) (n + 1)
+  have hid := one_div_sub_add_sum_pow_div (w := z - a) (u := l - a) hla (by simpa using hzl) (n + 1)
   rw [sub_sub_sub_cancel_right, Finset.sum_range_succ', pow_zero, zero_add, pow_one] at hid
   have hsum2 : ∑ j ∈ Finset.range n, (z - a) ^ (j + 1) * (f l / (deriv g l * (l - a) ^ (j + 2))) =
       f l / deriv g l * ∑ j ∈ Finset.range n, (z - a) ^ (j + 1) / (l - a) ^ (j + 1 + 1) := by
@@ -271,7 +251,7 @@ private theorem deriv_div_dslope_zero {f g : ℂ → ℂ} (hf : Differentiable �
 theorem tendsto_deriv_lemma14Const {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
     Tendsto (deriv fun z ↦ z * f z / g z) (𝓝[≠] 0) (𝓝 (lemma14Const f g)) := by
-  have h1 := deriv_ne_zero_of_mem hφ hg 0 h0
+  have h1 := hg.deriv_ne_zero_of_mem hφ 0 h0
   set F : ℂ → ℂ := fun w ↦ f w / dslope g 0 w with hF
   have hFan : AnalyticAt ℂ F 0 :=
     (hf.analyticAt 0).div ((hg.differentiable.analyticAt 0).dslope 0) (by simpa using h1)
@@ -294,7 +274,7 @@ theorem lemma14_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight 
   have h := hasPVSum_of_memFock_top hφ hg hf h0 hz
   simp only [sub_zero, laurentCoeff, Nat.factorial_one, Nat.cast_one, div_one,
     iteratedDeriv_one] at h
-  rw [deriv_div_dslope_zero hf.1 hg.differentiable h0 (deriv_ne_zero_of_mem hφ hg 0 h0)] at h
+  rw [deriv_div_dslope_zero hf.1 hg.differentiable h0 (hg.deriv_ne_zero_of_mem hφ 0 h0)] at h
   refine ⟨_, h, ?_⟩
   field_simp
   ring

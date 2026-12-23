@@ -11,8 +11,9 @@ public import FockTraces.Lattice
 # Calculus of principal values
 
 Elementary properties of `HasPVSum Λ a s` for a set `Λ` with finitely many points in every disc.
-The zeros of a multiplier are such a set (`IsMultiplier.finite_inter_ball_of_subset`).  Also here:
-the finiteness of a supremum of `ENNReal.ofReal`, used for the norms with `p = ∞`.
+The zeros of a multiplier are such a set (`IsMultiplier.finite_inter_ball_of_subset`) and are
+simple.  Also here: the identity (13) of the paper (`one_div_sub_add_sum_pow_div`) and the
+finiteness of a supremum of `ENNReal.ofReal`, used for the norms with `p = ∞`.
 -/
 
 open MeasureTheory Metric Set Filter Topology MMO WeightedFock
@@ -29,6 +30,27 @@ theorem IsMultiplier.finite_inter_ball_of_subset {φ : ℂ → ℝ} {μ : Measur
   obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
   exact (finite_inter_closedBall hμ hg.separated 0 R).subset
     (inter_subset_inter hΛ ball_subset_closedBall)
+
+/-- The zeros of a multiplier are simple. -/
+theorem IsMultiplier.deriv_ne_zero_of_mem {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) (hφ : IsDoublingWeight φ μ) :
+    ∀ l ∈ zeroSet g, deriv g l ≠ 0 := by
+  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
+  obtain ⟨C, R, δ, hb⟩ := hg.exists_bounds hφ
+  intro l hl
+  have hC : 0 < C := one_pos.trans_le hb.one_le
+  have hρ := hμ.massRadius_pos l
+  exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) (hb.le_deriv l hl))
+
+/-- The identity (13) of the paper. -/
+theorem one_div_sub_add_sum_pow_div {w u : ℂ} (hu : u ≠ 0) (hwu : w - u ≠ 0) (m : ℕ) :
+    1 / (w - u) + ∑ j ∈ Finset.range m, w ^ j / u ^ (j + 1) = w ^ m / (u ^ m * (w - u)) := by
+  induction m with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ih]
+    field_simp
+    ring
 
 /-- The supremum of the numbers `ENNReal.ofReal (f i)` is finite if and only if `f` is bounded
 above. -/
