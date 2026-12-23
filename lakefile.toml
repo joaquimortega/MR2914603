@@ -35,7 +35,7 @@ name = "FockTracesChallenge"
 [[lean_lib]]
 name = "FockTracesSolution"
 
-# Copied from MR2754834 (Marzo, Ortega-Cerdà 2009): the distance d_φ; see WeightedFock/VENDORED.md.
+# Copied from MR2754834, which took it from MR2538941 (Marzo, Ortega-Cerdà 2009): the distance d_φ; see WeightedFock/VENDORED.md.
 [[lean_lib]]
 name = "WeightedFock"
 [lean_lib.leanOptions]
