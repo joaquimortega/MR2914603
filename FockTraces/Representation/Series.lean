@@ -58,7 +58,7 @@ theorem dslope_of_zero {c z : ℂ} (hc : g c = 0) (hz : z ≠ c) :
   rw [dslope_of_ne g hz, slope_def_field, hc, sub_zero]
 
 /-- `g(z)/(z - λ)` is bounded on every disc, uniformly in the zero `λ`. -/
-private theorem exists_norm_dslope_le (hg : Differentiable ℂ g) (R : ℝ) :
+theorem exists_norm_dslope_le (hg : Differentiable ℂ g) (R : ℝ) :
     ∃ K : ℝ, ∀ c ∈ zeroSet g, ∀ z ∈ ball (0 : ℂ) R, ‖dslope g c z‖ ≤ K := by
   have hg' : Continuous (deriv g) := (hg.contDiff (n := 1)).continuous_deriv le_rfl
   obtain ⟨K₀, hK₀⟩ := (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn

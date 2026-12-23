@@ -126,6 +126,21 @@ theorem hasPVSum_of_summable (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite)
   rw [finsum_mem_eq_finite_toFinset_sum _ (hΛ R)]
   exact Finset.sum_subtype_of_mem a fun x hx ↦ ((hΛ R).mem_toFinset.1 hx).1
 
+/-- Leaving out the term of one point of `Λ`. -/
+theorem HasPVSum.erase_point (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
+    (h : HasPVSum Λ a s) : HasPVSum (Λ \ {c}) a (s - a c) := by
+  refine (Tendsto.sub_const h (a c)).congr' ?_
+  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
+  have hset : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
+    ext l
+    rcases eq_or_ne l c with rfl | hl
+    · simp [hc, hR]
+    · simp [hl]
+  have hfin : ((Λ \ {c}) ∩ ball 0 R).Finite :=
+    (hΛ R).subset (inter_subset_inter_left _ sdiff_subset)
+  have hc' : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
+  rw [hset, finsum_mem_insert _ hc' hfin, add_sub_cancel_left]
+
 /-- Putting back the term of one point of `Λ`. -/
 theorem HasPVSum.insert_point (hΛ : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
     (h : HasPVSum (Λ \ {c}) a s) : HasPVSum Λ a (a c + s) := by
