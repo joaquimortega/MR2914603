@@ -441,8 +441,8 @@ open scoped ENNReal NNReal
 namespace FockTraces
 
 /-- The boundedness of (15) from `L^p(ω)` to `L^p(ω)` for `ω ∈ A_p`, `1 < p < ∞`, on `C¹` functions
-with compact support, for which the limit exists at every point.  (These functions are dense, so this
-is the bound for the operator on `L^p(ω)`, which is not constructed here.) -/
+with compact support, for which the limit exists at every point.  (These functions are dense, so
+this is the bound for the operator on `L^p(ω)`, which is not constructed here.) -/
 theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenhoupt p w) :
     ∃ A : ℝ≥0, ∀ f : ℂ → ℂ, ContDiff ℝ 1 f → HasCompactSupport f →
       ∃ u : ℂ → ℂ, (∀ ζ, HasBeurlingTransformAt f ζ (u ζ)) ∧
@@ -544,13 +544,14 @@ theorem isMuckenhoupt_two (μ : Measure ℂ) :
   sorry
 
 /-- (17) is satisfied for all `p` if `ρ ≃ 1`. -/
-theorem isMuckenhoupt_of_bounds {μ : Measure ℂ} {A : ℝ} (hA : 0 < A) (h : ∀ z, A⁻¹ ≤ massRadius μ z ∧ massRadius μ z ≤ A) {p : ℝ} (hp : 1 < p) :
+theorem isMuckenhoupt_of_bounds {μ : Measure ℂ} {A : ℝ} (hA : 0 < A)
+    (h : ∀ z, A⁻¹ ≤ massRadius μ z ∧ massRadius μ z ≤ A) {p : ℝ} (hp : 1 < p) :
     IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2) := by
   sorry
 
 /-- The example of Section 5: for `φ(z) = |z|^β`, `1/p + 1/q = 1` and `q - βq/2 + β < 0`, the weight
-`ρ^{p-2}` is not an `A_p` weight.  The condition implies `p < 2`.  (The displays of the paper for this
-example have two misprints.) -/
+`ρ^{p-2}` is not an `A_p` weight.  The condition implies `p < 2`.  (The displays of the paper
+for this example have two misprints.) -/
 theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConjugate q)
     (h : q - β * q / 2 + β < 0) :
     ¬ IsMuckenhoupt p fun z ↦ massRadius (rpowDensity β) z ^ (p - 2) := by
