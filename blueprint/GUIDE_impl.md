@@ -1,5 +1,5 @@
 # Guide for implementers
-Replace the `sorry`s of your files by proofs, following `blueprint/Mx_*.md`. Statements are frozen at tag `scaffold-reviewed`
+Replace the `sorry`s of your files by proofs, following the section of your module in `blueprint/BLUEPRINT.md`. Statements are frozen at tag `scaffold-reviewed`
 (`python3 scripts/check_statements.py scaffold-reviewed .` must report no change). You may add helper lemmas (private, or with a docstring) and
 split files. If a frozen statement is false, unprovable or has an unused hypothesis, stop on it and report precisely; never weaken it.
 No sorry left in what you report as done, no axiom, admit, native_decide, `maxHeartbeats` above 800000, no linter suppression

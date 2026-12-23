@@ -5,7 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FockTraces.Defs
+public import FockTraces.DiscreteBeurling
+public import FockTraces.Necessity
+public import FockTraces.Sufficiency
 
 /-!
 # The main theorems (Section 3)
@@ -77,7 +79,7 @@ theorem theorem11_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeig
 
 /-- **Theorem 12(i).** Let `2 < p < ∞`, let the inequality of Lemma 3 hold with some `t > 1/2`, and
 let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a) and (b)
-hold. -/
+hold.  (The hypothesis `t > 1/2` is the one of the paper; it could be removed.) -/
 theorem theorem12_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
     (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (ht2 : 1 / 2 < t)
     (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) (c : ℂ → ℂ) :

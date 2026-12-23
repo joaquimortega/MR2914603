@@ -32,7 +32,8 @@ theorem exists_beurlingOperator :
   sorry
 
 /-- The boundedness of (15) from `L^p(ω)` to `L^p(ω)` for `ω ∈ A_p`, `1 < p < ∞`, on `C¹` functions
-with compact support, for which the limit exists at every point. -/
+with compact support, for which the limit exists at every point.  (These functions are dense, so
+this is the bound for the operator on `L^p(ω)`, which is not constructed here.) -/
 theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenhoupt p w) :
     ∃ A : ℝ≥0, ∀ f : ℂ → ℂ, ContDiff ℝ 1 f → HasCompactSupport f →
       ∃ u : ℂ → ℂ, (∀ ζ, HasBeurlingTransformAt f ζ (u ζ)) ∧

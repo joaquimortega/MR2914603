@@ -54,7 +54,8 @@ theorem theorem2_tau_rpow {τ : ℂ → ℂ} (hτ : IsSigmaType τ) {p : ℝ} (h
         Summable fun b : zeroSet τ ↦ ‖S b‖ ^ p := by
   sorry
 
-/-- **Theorem 2**, `p = ∞`, for the functions `τ`. -/
+/-- **Theorem 2**, `p = ∞`, for the functions `τ`.  The conditions contain `c₀` and `τ'(0)`, so
+`τ(0) = 0` is assumed. -/
 theorem theorem2_tau_top {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (h0 : τ 0 = 0) (c : ℂ → ℂ) :
     (∃ f, MemBargmannTop f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
       (∃ M : ℝ, ∀ l ∈ zeroSet τ, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧

@@ -28,7 +28,8 @@ namespace FockTraces
 /-! ## The radius `ρ` -/
 
 /-- **Lemma 3.** The inequality `ρ(z)/ρ(ζ) ≲ (|z - ζ|/ρ(ζ))^{1-t}`, `ζ ∉ D(z)`, holds for some
-`t ∈ (0, 1)` that depends only on the doubling constant. -/
+`t ∈ (0, 1)` that depends only on the doubling constant.  (The constant in the inequality may be
+taken uniform too, see `MMO.lemma2`; `IsLemma3Exponent` does not record it.) -/
 theorem exists_isLemma3Exponent (Cd : ℝ≥0) :
     ∃ t : ℝ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → IsLemma3Exponent μ t := by
   sorry
@@ -77,11 +78,17 @@ theorem IsLemma3Exponent.exists_tsum_massRadius_le {μ : Measure ℂ} {Cd : ℝ�
         C * ENNReal.ofReal ((massRadius μ b ^ N)⁻¹) := by
   sorry
 
-/-- `∑_{λ ≠ a} ρ(λ) / |λ - a|^n < ∞` for `n` large (Section 2.3: `n > 2 + 2η + β`). -/
+/-- `∑_{λ ≠ a} ρ(λ) / |λ - a|^n < ∞` for `n` large (proof of Lemma 14: `n > 2 + 2η + β`). -/
 theorem exists_summable_massRadius_div_pow {μ : Measure ℂ} {Cd : ℝ≥0}
     (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ} (hΛ : IsRhoSeparated μ Λ) (a : ℂ) :
     ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
       Summable fun l : ↥(Λ \ {a}) ↦ massRadius μ l / dist (l : ℂ) a ^ n := by
+  sorry
+
+/-- `∑_{λ ≠ 0} |λ|^{-α} < ∞` for `α > 2 + 2η`, with `η` as in (2) (Section 2.3). -/
+theorem exists_summable_norm_rpow_neg {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) :
+    ∃ η : ℝ, 0 < η ∧ ∀ Λ : Set ℂ, IsRhoSeparated μ Λ → ∀ α : ℝ, 2 + 2 * η < α →
+      Summable fun l : ↥(Λ \ {0}) ↦ ‖(l : ℂ)‖ ^ (-α) := by
   sorry
 
 /-! ## Multipliers in terms of the Euclidean distance -/

@@ -56,8 +56,8 @@ def IsLemma3Exponent (μ : Measure ℂ) (t : ℝ) : Prop :=
 
 /-! ## Principal values and the conditions of the theorems -/
 
-/-- `s` is the principal value of `∑_{λ ∈ Λ} a_λ`, the limit of the sums over `|λ| < R` as
-`R → ∞`. -/
+/-- `s` is the principal value of `∑_{λ ∈ Λ} a_λ`, the limit of the sums over `|λ| < R` as `R → ∞`.
+It is used for sets `Λ` with finitely many points in every disc, so that the sums are finite. -/
 def HasPVSum (Λ : Set ℂ) (a : ℂ → ℂ) (s : ℂ) : Prop :=
   Tendsto (fun R : ℝ ↦ ∑ᶠ l ∈ Λ ∩ ball 0 R, a l) atTop (𝓝 s)
 

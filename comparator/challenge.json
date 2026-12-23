@@ -41,7 +41,13 @@
     "FockTraces.isMuckenhoupt_of_bounds",
     "FockTraces.not_isMuckenhoupt_rpow",
     "FockTraces.exists_not_isMuckenhoupt",
-    "FockTraces.exists_weighted_beurling_bound"
+    "FockTraces.exists_weighted_beurling_bound",
+    "FockTraces.seqNorm_lt_top_of_memFock",
+    "FockTraces.tendsto_norm_mul_exp_cocompact",
+    "FockTraces.memFock_top_of_memFock",
+    "FockTraces.tsum_quotient_lt_top",
+    "FockTraces.exists_summable_norm_rpow_neg",
+    "FockTraces.isSigmaType_iff_isMultiplier"
   ],
   "prefixes": [
     "FockTraces",

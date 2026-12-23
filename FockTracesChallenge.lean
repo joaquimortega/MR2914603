@@ -232,8 +232,8 @@ def IsLemma3Exponent (μ : Measure ℂ) (t : ℝ) : Prop :=
   0 < t ∧ t < 1 ∧ ∃ C : ℝ, ∀ z ζ : ℂ, ζ ∉ ball z (massRadius μ z) →
     massRadius μ z / massRadius μ ζ ≤ C * (dist z ζ / massRadius μ ζ) ^ (1 - t)
 
-/-- `s` is the principal value of `∑_{λ ∈ Λ} a_λ`, the limit of the sums over `|λ| < R` as
-`R → ∞`. -/
+/-- `s` is the principal value of `∑_{λ ∈ Λ} a_λ`, the limit of the sums over `|λ| < R` as `R → ∞`.
+It is used for sets `Λ` with finitely many points in every disc, so that the sums are finite. -/
 def HasPVSum (Λ : Set ℂ) (a : ℂ → ℂ) (s : ℂ) : Prop :=
   Tendsto (fun R : ℝ ↦ ∑ᶠ l ∈ Λ ∩ ball 0 R, a l) atTop (𝓝 s)
 
@@ -426,7 +426,7 @@ end
 end
 
 run_cmd do
-  let source := `FockTraces.Main
+  let source := `FockTraces.Beurling
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -440,109 +440,14 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
-/-- **Theorem 9.** There is `f ∈ F²_φ` with `f|Λ = c` if and only if
-(i) `∑ |c_λ|² e^{-2φ(λ)} < ∞` and (ii) `∑_{λ'} |p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))|² < ∞`. -/
-theorem theorem9 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ 2 f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ 2 (zeroSet g) c < ∞ ∧ TransformSummable μ g (zeroSet g) 2 c 1 := by
-  sorry
-
-/-- **Theorem 10.** There is `f ∈ F¹_φ` with `f|Λ = c` if and only if
-(i) `∑ |c_λ| e^{-φ(λ)} < ∞`, (ii) `∑_{λ'} |∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))| < ∞` and
-(iii) `∑_{λ'} |ρ(λ') ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')²)| < ∞`.  By (i) the inner series converge
-absolutely: `summable_transform_one`. -/
-theorem theorem10 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ 1 f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ 1 (zeroSet g) c < ∞ ∧
-      Summable (fun b : zeroSet g ↦
-        ‖∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b))‖) ∧
-      Summable (fun b : zeroSet g ↦
-        ‖(massRadius μ b : ℂ) *
-          ∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b) ^ 2)‖) := by
-  sorry
-
-/-- The inner series of Theorem 10 converge absolutely under condition (i). -/
-theorem summable_transform_one {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {c : ℂ → ℂ} (hc : seqNorm φ 1 (zeroSet g) c < ∞) {b : ℂ}
-    (hb : b ∈ zeroSet g) {n : ℕ} (hn : 1 ≤ n) :
-    Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖c l / (deriv g l * ((l : ℂ) - b) ^ n)‖ := by
-  sorry
-
-/-- **Theorem 11(i).** Let `1 < p < 2` and let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ`
-with `f|Λ = c` if and only if (a) `∑ |c_λ|^p e^{-pφ(λ)} < ∞` and
-(b) `∑_{λ'} |p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))|^p < ∞`. -/
-theorem theorem11_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2)
-    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
-        TransformSummable μ g (zeroSet g) p c 1 := by
-  sorry
-
-/-- **Theorem 11(ii).** Let `1 < p < 2`.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a),
-(b) and (c) `∑_{λ'} |ρ(λ') p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')²)|^p < ∞`.  The paper states it when
-`ρ^{p-2}` is not an `A_p` weight; this hypothesis is not needed. -/
-theorem theorem11_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
-        TransformSummable μ g (zeroSet g) p c 1 ∧ TransformSummable μ g (zeroSet g) p c 2 := by
-  sorry
-
-/-- **Theorem 12(i).** Let `2 < p < ∞`, let the inequality of Lemma 3 hold with some `t > 1/2`, and
-let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a) and (b)
-hold. -/
-theorem theorem12_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (ht2 : 1 / 2 < t)
-    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
-        TransformSummable μ g (zeroSet g) p c 1 := by
-  sorry
-
-/-- **Theorem 12(ii).** Let `2 < p < ∞` and let the inequality of Lemma 3 hold with some `t > 1/2`.
-There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a), (b) and (c) hold.  The paper states it when
-`ρ^{p-2}` is not an `A_p` weight; this hypothesis is not needed. -/
-theorem theorem12_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (ht2 : 1 / 2 < t)
-    (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
-        TransformSummable μ g (zeroSet g) p c 1 ∧ TransformSummable μ g (zeroSet g) p c 2 := by
-  sorry
-
-/-- **Theorem 12(iii).** Let `2 < p < ∞`.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a)
-holds and (b') there is an integer `N > 1/t` such that, for `1 ≤ n ≤ N`,
-`∑_{λ'} |ρ(λ')^{n-1} p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')^n)|^p < ∞`.  The paper states it for
-`t ≤ 1/2`; this hypothesis is not needed. -/
-theorem theorem12_iii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
-        ∃ N : ℕ, 1 / t < N ∧ ∀ n : ℕ, 1 ≤ n → n ≤ N →
-          TransformSummable μ g (zeroSet g) p c n := by
-  sorry
-
-/-- The necessary conditions of Theorems 9–12 hold for every `n ≥ 1` and `1 ≤ p < ∞`. -/
-theorem transformSummable_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) {f : ℂ → ℂ}
-    (hf : MemFock φ μ (ENNReal.ofReal p) f) {n : ℕ} (hn : 1 ≤ n) :
-    TransformSummable μ g (zeroSet g) p f n := by
-  sorry
-
-/-- **Theorem 13.** Let `0 ∈ Λ`.  There is `f ∈ F^∞_φ` with `f|Λ = c` if and only if
-(i) `sup |c_λ| e^{-φ(λ)} < ∞`,
-(ii) `sup_{λ' ≠ 0} |-c₀/(g'(0)λ') + p.v. ∑_{λ ≠ 0, λ'} (c_λ/g'(λ)) (1/(λ - λ') - 1/λ)| < ∞`, and
-(iii) there is an integer `N > 1/t` such that, for `2 ≤ n ≤ N`,
-`sup_{λ'} |ρ(λ')^{n-1} p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')^n)| < ∞`. -/
-theorem theorem13 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
-    (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {t : ℝ} (ht : IsLemma3Exponent μ t) (c : ℂ → ℂ) :
-    (∃ f, MemFock φ μ ∞ f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
-      seqNorm φ ∞ (zeroSet g) c < ∞ ∧ RegularizedBounded g (zeroSet g) c ∧
-        ∃ N : ℕ, 1 / t < N ∧ ∀ n : ℕ, 2 ≤ n → n ≤ N →
-          TransformBounded μ g (zeroSet g) c n := by
+/-- The boundedness of (15) from `L^p(ω)` to `L^p(ω)` for `ω ∈ A_p`, `1 < p < ∞`, on `C¹` functions
+with compact support, for which the limit exists at every point.  (These functions are dense, so this
+is the bound for the operator on `L^p(ω)`, which is not constructed here.) -/
+theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenhoupt p w) :
+    ∃ A : ℝ≥0, ∀ f : ℂ → ℂ, ContDiff ℝ 1 f → HasCompactSupport f →
+      ∃ u : ℂ → ℂ, (∀ ζ, HasBeurlingTransformAt f ζ (u ζ)) ∧
+        ∫⁻ z, ‖u z‖ₑ ^ p * ENNReal.ofReal (w z) ≤
+          A * ∫⁻ z, ‖f z‖ₑ ^ p * ENNReal.ofReal (w z) := by
   sorry
 
 end FockTraces
@@ -567,9 +472,16 @@ open scoped ENNReal NNReal
 namespace FockTraces
 
 /-- **Lemma 3.** The inequality `ρ(z)/ρ(ζ) ≲ (|z - ζ|/ρ(ζ))^{1-t}`, `ζ ∉ D(z)`, holds for some
-`t ∈ (0, 1)` that depends only on the doubling constant. -/
+`t ∈ (0, 1)` that depends only on the doubling constant.  (The constant in the inequality may be
+taken uniform too, see `MMO.lemma2`; `IsLemma3Exponent` does not record it.) -/
 theorem exists_isLemma3Exponent (Cd : ℝ≥0) :
     ∃ t : ℝ, ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → IsLemma3Exponent μ t := by
+  sorry
+
+/-- `∑_{λ ≠ 0} |λ|^{-α} < ∞` for `α > 2 + 2η`, with `η` as in (2) (Section 2.3). -/
+theorem exists_summable_norm_rpow_neg {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) :
+    ∃ η : ℝ, 0 < η ∧ ∀ Λ : Set ℂ, IsRhoSeparated μ Λ → ∀ α : ℝ, 2 + 2 * η < α →
+      Summable fun l : ↥(Λ \ {0}) ↦ ‖(l : ℂ)‖ ^ (-α) := by
   sorry
 
 /-- The properties of the cells `Q_λ` of a multiplier (Section 2.3): they cover the plane, they are
@@ -585,144 +497,6 @@ theorem IsMultiplier.exists_cell_bounds {φ : ℂ → ℝ} {μ : Measure ℂ} (h
         rhoBall μ b δ₁ ⊆ cell μ (zeroSet g) b ∧ cell μ (zeroSet g) b ⊆ rhoBall μ b R₁ ∧
         sigmaMeasure μ (cell μ (zeroSet g) b) ≤ ENNReal.ofReal C ∧
         ∀ z ∈ cell μ (zeroSet g) b, ∀ l ∈ zeroSet g, l ≠ b → dist l b ≤ C * dist z l := by
-  sorry
-
-end FockTraces
-
-end
-
-end
-
-run_cmd do
-  let source := `FockTraces.Multiplier
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
-
-open scoped ENNReal NNReal
-
-@[expose] public noncomputable section
-
-namespace FockTraces
-
-/-- **Theorem 7.** Every doubling weight has a multiplier; one of its zeros can be prescribed. -/
-theorem theorem7 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) (z₀ : ℂ) :
-    ∃ g : ℂ → ℂ, IsMultiplier φ μ g ∧ g z₀ = 0 := by
-  sorry
-
-end FockTraces
-
-end
-
-end
-
-run_cmd do
-  let source := `FockTraces.Classical
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
-
-open scoped ENNReal NNReal
-
-@[expose] public noncomputable section
-
-namespace FockTraces
-
-/-- `Z(σ) = √(π/2) (ℤ + iℤ)`, and `|σ(z)| ≃ e^{|z|²} d(z, Λ)`. -/
-theorem isSigmaType_sigma : IsSigmaType sigma ∧ zeroSet sigma = squareLattice := by
-  sorry
-
-/-- There are many functions `τ`: one of the zeros can be prescribed. -/
-theorem exists_isSigmaType (z₀ : ℂ) : ∃ τ : ℂ → ℂ, IsSigmaType τ ∧ τ z₀ = 0 := by
-  sorry
-
-/-- **Theorem 2**, `p = 1`, for the functions `τ`. -/
-theorem theorem2_tau_one {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (c : ℂ → ℂ) :
-    (∃ f, MemBargmann 1 f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
-      Summable (fun l : zeroSet τ ↦ ‖c l‖ * Real.exp (-‖(l : ℂ)‖ ^ 2)) ∧
-      Summable (fun b : zeroSet τ ↦
-        ‖∑' l : ↥(zeroSet τ \ {(b : ℂ)}), c l / (deriv τ l * ((l : ℂ) - b))‖) ∧
-      Summable (fun b : zeroSet τ ↦
-        ‖∑' l : ↥(zeroSet τ \ {(b : ℂ)}), c l / (deriv τ l * ((l : ℂ) - b) ^ 2)‖) := by
-  sorry
-
-/-- **Theorem 2**, `1 < p < ∞`, for the functions `τ`. -/
-theorem theorem2_tau_rpow {τ : ℂ → ℂ} (hτ : IsSigmaType τ) {p : ℝ} (hp : 1 < p) (c : ℂ → ℂ) :
-    (∃ f, MemBargmann p f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
-      Summable (fun l : zeroSet τ ↦ ‖c l‖ ^ p * Real.exp (-(p * ‖(l : ℂ)‖ ^ 2))) ∧
-      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 1 S ∧
-        Summable fun b : zeroSet τ ↦ ‖S b‖ ^ p := by
-  sorry
-
-/-- **Theorem 2**, `p = ∞`, for the functions `τ`. -/
-theorem theorem2_tau_top {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (h0 : τ 0 = 0) (c : ℂ → ℂ) :
-    (∃ f, MemBargmannTop f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
-      (∃ M : ℝ, ∀ l ∈ zeroSet τ, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
-      RegularizedBounded τ (zeroSet τ) c ∧
-      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 2 S ∧ ∃ M : ℝ, ∀ b ∈ zeroSet τ, ‖S b‖ ≤ M := by
-  sorry
-
-/-- **Theorem 2**, `p = 1`. -/
-theorem theorem2_one (c : ℂ → ℂ) :
-    (∃ f, MemBargmann 1 f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
-      Summable (fun l : squareLattice ↦ ‖c l‖ * Real.exp (-‖(l : ℂ)‖ ^ 2)) ∧
-      Summable (fun b : squareLattice ↦
-        ‖∑' l : ↥(squareLattice \ {(b : ℂ)}), c l / (deriv sigma l * ((l : ℂ) - b))‖) ∧
-      Summable (fun b : squareLattice ↦
-        ‖∑' l : ↥(squareLattice \ {(b : ℂ)}), c l / (deriv sigma l * ((l : ℂ) - b) ^ 2)‖) := by
-  sorry
-
-/-- **Theorem 2**, `1 < p < ∞`. -/
-theorem theorem2_rpow {p : ℝ} (hp : 1 < p) (c : ℂ → ℂ) :
-    (∃ f, MemBargmann p f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
-      Summable (fun l : squareLattice ↦ ‖c l‖ ^ p * Real.exp (-(p * ‖(l : ℂ)‖ ^ 2))) ∧
-      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 1 S ∧
-        Summable fun b : squareLattice ↦ ‖S b‖ ^ p := by
-  sorry
-
-/-- **Theorem 2**, `p = ∞`. -/
-theorem theorem2_top (c : ℂ → ℂ) :
-    (∃ f, MemBargmannTop f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
-      (∃ M : ℝ, ∀ l ∈ squareLattice, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
-      RegularizedBounded sigma squareLattice c ∧
-      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 2 S ∧
-        ∃ M : ℝ, ∀ b ∈ squareLattice, ‖S b‖ ≤ M := by
-  sorry
-
-end FockTraces
-
-end
-
-end
-
-run_cmd do
-  let source := `FockTraces.Beurling
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
-
-open scoped ENNReal NNReal
-
-@[expose] public noncomputable section
-
-namespace FockTraces
-
-/-- The boundedness of (15) from `L^p(ω)` to `L^p(ω)` for `ω ∈ A_p`, `1 < p < ∞`, on `C¹` functions
-with compact support, for which the limit exists at every point. -/
-theorem exists_weighted_beurling_bound {p : ℝ} (hp : 1 < p) {w : ℂ → ℝ} (hw : IsMuckenhoupt p w) :
-    ∃ A : ℝ≥0, ∀ f : ℂ → ℂ, ContDiff ℝ 1 f → HasCompactSupport f →
-      ∃ u : ℂ → ℂ, (∀ ζ, HasBeurlingTransformAt f ζ (u ζ)) ∧
-        ∫⁻ z, ‖u z‖ₑ ^ p * ENNReal.ofReal (w z) ≤
-          A * ∫⁻ z, ‖f z‖ₑ ^ p * ENNReal.ofReal (w z) := by
   sorry
 
 end FockTraces
@@ -770,14 +544,14 @@ theorem isMuckenhoupt_two (μ : Measure ℂ) :
   sorry
 
 /-- (17) is satisfied for all `p` if `ρ ≃ 1`. -/
-theorem isMuckenhoupt_of_bounds {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd) {A : ℝ}
-    (hA : 0 < A) (h : ∀ z, A⁻¹ ≤ massRadius μ z ∧ massRadius μ z ≤ A) {p : ℝ} (hp : 1 < p) :
+theorem isMuckenhoupt_of_bounds {μ : Measure ℂ} {A : ℝ} (hA : 0 < A) (h : ∀ z, A⁻¹ ≤ massRadius μ z ∧ massRadius μ z ≤ A) {p : ℝ} (hp : 1 < p) :
     IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2) := by
   sorry
 
-/-- The example of Section 5: for `φ(z) = |z|^β`, `1 < p < 2`, `1/p + 1/q = 1` and
-`q - βq/2 + β < 0`, the weight `ρ^{p-2}` is not an `A_p` weight. -/
-theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConjugate q) (hp : p < 2)
+/-- The example of Section 5: for `φ(z) = |z|^β`, `1/p + 1/q = 1` and `q - βq/2 + β < 0`, the weight
+`ρ^{p-2}` is not an `A_p` weight.  The condition implies `p < 2`.  (The displays of the paper for this
+example have two misprints.) -/
+theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConjugate q)
     (h : q - β * q / 2 + β < 0) :
     ¬ IsMuckenhoupt p fun z ↦ massRadius (rpowDensity β) z ^ (p - 2) := by
   sorry
@@ -877,6 +651,53 @@ end
 end
 
 run_cmd do
+  let source := `FockTraces.Estimates
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- The inequality (4): the restriction to a `ρ`-separated sequence of `f ∈ F^p_φ`, `1 ≤ p ≤ ∞`. -/
+theorem seqNorm_lt_top_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {Λ : Set ℂ} (hΛ : IsRhoSeparated μ Λ) {f : ℂ → ℂ}
+    (hf : MemFock φ μ p f) : seqNorm φ p Λ f < ∞ := by
+  sorry
+
+/-- `|f(z)| e^{-φ(z)} → 0` as `|z| → ∞` for `f ∈ F^p_φ`, `1 ≤ p < ∞`. -/
+theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {p : ℝ} (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : MemFock φ μ (ENNReal.ofReal p) f) :
+    Tendsto (fun z ↦ ‖f z‖ * Real.exp (-φ z)) (cocompact ℂ) (𝓝 0) := by
+  sorry
+
+/-- `F^p_φ ⊆ F^∞_φ`. -/
+theorem memFock_top_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ ∞ f := by
+  sorry
+
+/-- The estimate (5): `∑ |f(z_n)/g(z_n)|^p < ∞` for `f ∈ F^p_φ`, `1 ≤ p < ∞`, and a `ρ`-separated
+sequence `(z_n)` with `d_φ(z_n, Λ) ≥ c > 0`. -/
+theorem tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {S : Set ℂ} (hS : IsRhoSeparated μ S) {c : ℝ}
+    (hc : 0 < c) (hSc : ∀ z ∈ S, c ≤ phiInfDist μ z (zeroSet g)) {p : ℝ} (hp : 1 ≤ p) {f : ℂ → ℂ}
+    (hf : MemFock φ μ (ENNReal.ofReal p) f) :
+    ∑' z : S, ENNReal.ofReal (‖f z / g z‖ ^ p) < ∞ := by
+  sorry
+
+end FockTraces
+
+end
+
+end
+
+run_cmd do
   let source := `FockTraces.Representation
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -935,6 +756,246 @@ theorem remark3 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
     (hg : IsMultiplier φ μ g) {f : ℂ → ℂ} (hf : MemFock φ μ 1 f) {z : ℂ} (hz : g z ≠ 0) :
     Summable (fun l : zeroSet g ↦ ‖f l / (deriv g l * (z - l))‖) ∧
       f z = g z * ∑' l : zeroSet g, f l / (deriv g l * (z - l)) := by
+  sorry
+
+end FockTraces
+
+end
+
+end
+
+run_cmd do
+  let source := `FockTraces.Main
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- **Theorem 9.** There is `f ∈ F²_φ` with `f|Λ = c` if and only if
+(i) `∑ |c_λ|² e^{-2φ(λ)} < ∞` and (ii) `∑_{λ'} |p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))|² < ∞`. -/
+theorem theorem9 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ 2 f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ 2 (zeroSet g) c < ∞ ∧ TransformSummable μ g (zeroSet g) 2 c 1 := by
+  sorry
+
+/-- **Theorem 10.** There is `f ∈ F¹_φ` with `f|Λ = c` if and only if
+(i) `∑ |c_λ| e^{-φ(λ)} < ∞`, (ii) `∑_{λ'} |∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))| < ∞` and
+(iii) `∑_{λ'} |ρ(λ') ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')²)| < ∞`.  By (i) the inner series converge
+absolutely: `summable_transform_one`. -/
+theorem theorem10 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ 1 f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ 1 (zeroSet g) c < ∞ ∧
+      Summable (fun b : zeroSet g ↦
+        ‖∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b))‖) ∧
+      Summable (fun b : zeroSet g ↦
+        ‖(massRadius μ b : ℂ) *
+          ∑' l : ↥(zeroSet g \ {(b : ℂ)}), c l / (deriv g l * ((l : ℂ) - b) ^ 2)‖) := by
+  sorry
+
+/-- The inner series of Theorem 10 converge absolutely under condition (i). -/
+theorem summable_transform_one {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {c : ℂ → ℂ} (hc : seqNorm φ 1 (zeroSet g) c < ∞) {b : ℂ}
+    (hb : b ∈ zeroSet g) {n : ℕ} (hn : 1 ≤ n) :
+    Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖c l / (deriv g l * ((l : ℂ) - b) ^ n)‖ := by
+  sorry
+
+/-- **Theorem 11(i).** Let `1 < p < 2` and let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ`
+with `f|Λ = c` if and only if (a) `∑ |c_λ|^p e^{-pφ(λ)} < ∞` and
+(b) `∑_{λ'} |p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ'))|^p < ∞`. -/
+theorem theorem11_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2)
+    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
+        TransformSummable μ g (zeroSet g) p c 1 := by
+  sorry
+
+/-- **Theorem 11(ii).** Let `1 < p < 2`.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a),
+(b) and (c) `∑_{λ'} |ρ(λ') p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')²)|^p < ∞`.  The paper states it when
+`ρ^{p-2}` is not an `A_p` weight; this hypothesis is not needed. -/
+theorem theorem11_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
+        TransformSummable μ g (zeroSet g) p c 1 ∧ TransformSummable μ g (zeroSet g) p c 2 := by
+  sorry
+
+/-- **Theorem 12(i).** Let `2 < p < ∞`, let the inequality of Lemma 3 hold with some `t > 1/2`, and
+let `ρ^{p-2}` be an `A_p` weight.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a) and (b)
+hold.  (The hypothesis `t > 1/2` is the one of the paper; it could be removed.) -/
+theorem theorem12_i {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (ht2 : 1 / 2 < t)
+    (hA : IsMuckenhoupt p fun z ↦ massRadius μ z ^ (p - 2)) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
+        TransformSummable μ g (zeroSet g) p c 1 := by
+  sorry
+
+/-- **Theorem 12(ii).** Let `2 < p < ∞` and let the inequality of Lemma 3 hold with some `t > 1/2`.
+There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a), (b) and (c) hold.  The paper states it when
+`ρ^{p-2}` is not an `A_p` weight; this hypothesis is not needed. -/
+theorem theorem12_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (ht2 : 1 / 2 < t)
+    (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
+        TransformSummable μ g (zeroSet g) p c 1 ∧ TransformSummable μ g (zeroSet g) p c 2 := by
+  sorry
+
+/-- **Theorem 12(iii).** Let `2 < p < ∞`.  There is `f ∈ F^p_φ` with `f|Λ = c` if and only if (a)
+holds and (b') there is an integer `N > 1/t` such that, for `1 ≤ n ≤ N`,
+`∑_{λ'} |ρ(λ')^{n-1} p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')^n)|^p < ∞`.  The paper states it for
+`t ≤ 1/2`; this hypothesis is not needed. -/
+theorem theorem12_iii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) {p t : ℝ} (hp : 2 < p) (ht : IsLemma3Exponent μ t) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ (ENNReal.ofReal p) f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ (ENNReal.ofReal p) (zeroSet g) c < ∞ ∧
+        ∃ N : ℕ, 1 / t < N ∧ ∀ n : ℕ, 1 ≤ n → n ≤ N →
+          TransformSummable μ g (zeroSet g) p c n := by
+  sorry
+
+/-- The necessary conditions of Theorems 9–12 hold for every `n ≥ 1` and `1 ≤ p < ∞`. -/
+theorem transformSummable_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) {f : ℂ → ℂ}
+    (hf : MemFock φ μ (ENNReal.ofReal p) f) {n : ℕ} (hn : 1 ≤ n) :
+    TransformSummable μ g (zeroSet g) p f n := by
+  sorry
+
+/-- **Theorem 13.** Let `0 ∈ Λ`.  There is `f ∈ F^∞_φ` with `f|Λ = c` if and only if
+(i) `sup |c_λ| e^{-φ(λ)} < ∞`,
+(ii) `sup_{λ' ≠ 0} |-c₀/(g'(0)λ') + p.v. ∑_{λ ≠ 0, λ'} (c_λ/g'(λ)) (1/(λ - λ') - 1/λ)| < ∞`, and
+(iii) there is an integer `N > 1/t` such that, for `2 ≤ n ≤ N`,
+`sup_{λ'} |ρ(λ')^{n-1} p.v. ∑_{λ ≠ λ'} c_λ/(g'(λ)(λ - λ')^n)| < ∞`. -/
+theorem theorem13 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
+    (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {t : ℝ} (ht : IsLemma3Exponent μ t) (c : ℂ → ℂ) :
+    (∃ f, MemFock φ μ ∞ f ∧ ∀ l ∈ zeroSet g, f l = c l) ↔
+      seqNorm φ ∞ (zeroSet g) c < ∞ ∧ RegularizedBounded g (zeroSet g) c ∧
+        ∃ N : ℕ, 1 / t < N ∧ ∀ n : ℕ, 2 ≤ n → n ≤ N →
+          TransformBounded μ g (zeroSet g) c n := by
+  sorry
+
+end FockTraces
+
+end
+
+end
+
+run_cmd do
+  let source := `FockTraces.Multiplier
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- **Theorem 7.** Every doubling weight has a multiplier; one of its zeros can be prescribed. -/
+theorem theorem7 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) (z₀ : ℂ) :
+    ∃ g : ℂ → ℂ, IsMultiplier φ μ g ∧ g z₀ = 0 := by
+  sorry
+
+end FockTraces
+
+end
+
+end
+
+run_cmd do
+  let source := `FockTraces.Classical
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
+
+open scoped ENNReal NNReal
+
+@[expose] public noncomputable section
+
+namespace FockTraces
+
+/-- `Z(σ) = √(π/2) (ℤ + iℤ)`, and `|σ(z)| ≃ e^{|z|²} d(z, Λ)`. -/
+theorem isSigmaType_sigma : IsSigmaType sigma ∧ zeroSet sigma = squareLattice := by
+  sorry
+
+/-- The functions `τ` are the multipliers of `φ(z) = |z|²`, for which `Δφ = 4 dm`. -/
+theorem isSigmaType_iff_isMultiplier {τ : ℂ → ℂ} :
+    IsSigmaType τ ↔ IsMultiplier (fun z ↦ ‖z‖ ^ 2) ((4 : ℝ≥0∞) • volume) τ := by
+  sorry
+
+/-- There are many functions `τ`: one of the zeros can be prescribed. -/
+theorem exists_isSigmaType (z₀ : ℂ) : ∃ τ : ℂ → ℂ, IsSigmaType τ ∧ τ z₀ = 0 := by
+  sorry
+
+/-- **Theorem 2**, `p = 1`, for the functions `τ`. -/
+theorem theorem2_tau_one {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (c : ℂ → ℂ) :
+    (∃ f, MemBargmann 1 f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
+      Summable (fun l : zeroSet τ ↦ ‖c l‖ * Real.exp (-‖(l : ℂ)‖ ^ 2)) ∧
+      Summable (fun b : zeroSet τ ↦
+        ‖∑' l : ↥(zeroSet τ \ {(b : ℂ)}), c l / (deriv τ l * ((l : ℂ) - b))‖) ∧
+      Summable (fun b : zeroSet τ ↦
+        ‖∑' l : ↥(zeroSet τ \ {(b : ℂ)}), c l / (deriv τ l * ((l : ℂ) - b) ^ 2)‖) := by
+  sorry
+
+/-- **Theorem 2**, `1 < p < ∞`, for the functions `τ`. -/
+theorem theorem2_tau_rpow {τ : ℂ → ℂ} (hτ : IsSigmaType τ) {p : ℝ} (hp : 1 < p) (c : ℂ → ℂ) :
+    (∃ f, MemBargmann p f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
+      Summable (fun l : zeroSet τ ↦ ‖c l‖ ^ p * Real.exp (-(p * ‖(l : ℂ)‖ ^ 2))) ∧
+      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 1 S ∧
+        Summable fun b : zeroSet τ ↦ ‖S b‖ ^ p := by
+  sorry
+
+/-- **Theorem 2**, `p = ∞`, for the functions `τ`.  The conditions contain `c₀` and `τ'(0)`, so
+`τ(0) = 0` is assumed. -/
+theorem theorem2_tau_top {τ : ℂ → ℂ} (hτ : IsSigmaType τ) (h0 : τ 0 = 0) (c : ℂ → ℂ) :
+    (∃ f, MemBargmannTop f ∧ ∀ l ∈ zeroSet τ, f l = c l) ↔
+      (∃ M : ℝ, ∀ l ∈ zeroSet τ, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
+      RegularizedBounded τ (zeroSet τ) c ∧
+      ∃ S : ℂ → ℂ, HasTransform τ (zeroSet τ) c 2 S ∧ ∃ M : ℝ, ∀ b ∈ zeroSet τ, ‖S b‖ ≤ M := by
+  sorry
+
+/-- **Theorem 2**, `p = 1`. -/
+theorem theorem2_one (c : ℂ → ℂ) :
+    (∃ f, MemBargmann 1 f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
+      Summable (fun l : squareLattice ↦ ‖c l‖ * Real.exp (-‖(l : ℂ)‖ ^ 2)) ∧
+      Summable (fun b : squareLattice ↦
+        ‖∑' l : ↥(squareLattice \ {(b : ℂ)}), c l / (deriv sigma l * ((l : ℂ) - b))‖) ∧
+      Summable (fun b : squareLattice ↦
+        ‖∑' l : ↥(squareLattice \ {(b : ℂ)}), c l / (deriv sigma l * ((l : ℂ) - b) ^ 2)‖) := by
+  sorry
+
+/-- **Theorem 2**, `1 < p < ∞`. -/
+theorem theorem2_rpow {p : ℝ} (hp : 1 < p) (c : ℂ → ℂ) :
+    (∃ f, MemBargmann p f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
+      Summable (fun l : squareLattice ↦ ‖c l‖ ^ p * Real.exp (-(p * ‖(l : ℂ)‖ ^ 2))) ∧
+      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 1 S ∧
+        Summable fun b : squareLattice ↦ ‖S b‖ ^ p := by
+  sorry
+
+/-- **Theorem 2**, `p = ∞`. -/
+theorem theorem2_top (c : ℂ → ℂ) :
+    (∃ f, MemBargmannTop f ∧ ∀ l ∈ squareLattice, f l = c l) ↔
+      (∃ M : ℝ, ∀ l ∈ squareLattice, ‖c l‖ * Real.exp (-‖l‖ ^ 2) ≤ M) ∧
+      RegularizedBounded sigma squareLattice c ∧
+      ∃ S : ℂ → ℂ, HasTransform sigma squareLattice c 2 S ∧
+        ∃ M : ℝ, ∀ b ∈ squareLattice, ‖S b‖ ≤ M := by
   sorry
 
 end FockTraces

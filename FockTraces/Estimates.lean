@@ -52,7 +52,17 @@ theorem memFock_top_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDo
     {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ ∞ f := by
   sorry
 
-/-- The estimate (5) for the points `z_λ` with `|z_λ - λ| = δ ρ(λ)`, `δ` small, `p < ∞`. -/
+/-- The estimate (5): `∑ |f(z_n)/g(z_n)|^p < ∞` for `f ∈ F^p_φ`, `1 ≤ p < ∞`, and a `ρ`-separated
+sequence `(z_n)` with `d_φ(z_n, Λ) ≥ c > 0`. -/
+theorem tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {S : Set ℂ} (hS : IsRhoSeparated μ S) {c : ℝ}
+    (hc : 0 < c) (hSc : ∀ z ∈ S, c ≤ phiInfDist μ z (zeroSet g)) {p : ℝ} (hp : 1 ≤ p) {f : ℂ → ℂ}
+    (hf : MemFock φ μ (ENNReal.ofReal p) f) :
+    ∑' z : S, ENNReal.ofReal (‖f z / g z‖ ^ p) < ∞ := by
+  sorry
+
+/-- The estimate (5) for points `z_λ` with `|z_λ - λ| = δ ρ(λ)`, `δ` small, `1 ≤ p < ∞`, and the
+corresponding bound for `p = ∞`. -/
 theorem exists_tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) :
     ∃ δ₂ : ℝ, 0 < δ₂ ∧ ∀ δ : ℝ, 0 < δ → δ ≤ δ₂ → ∀ Z : ℂ → ℂ,
