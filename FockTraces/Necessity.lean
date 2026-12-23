@@ -31,24 +31,6 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
-/-- A term of a principal value can be left out. -/
-private lemma sdiff_point {Λ : Set ℂ} {a : ℂ → ℂ} {s : ℂ}
-    (hfin : ∀ R : ℝ, (Λ ∩ ball 0 R).Finite) {c : ℂ} (hc : c ∈ Λ)
-    (h : HasPVSum Λ a s) : HasPVSum (Λ \ {c}) a (s - a c) := by
-  have hfin' : ∀ R : ℝ, ((Λ \ {c}) ∩ ball 0 R).Finite := fun R ↦
-    (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
-  have h1 : Tendsto (fun R : ℝ ↦ (∑ᶠ l ∈ Λ ∩ ball 0 R, a l) - a c) atTop (𝓝 (s - a c)) :=
-    Tendsto.sub_const h _
-  refine h1.congr' ?_
-  filter_upwards [eventually_gt_atTop ‖c‖] with R hR
-  have h2 : Λ ∩ ball 0 R = insert c ((Λ \ {c}) ∩ ball 0 R) := by
-    ext z
-    rcases eq_or_ne z c with rfl | hz
-    · simp [hc, hR]
-    · simp [hz]
-  have h3 : c ∉ (Λ \ {c}) ∩ ball 0 R := fun h' ↦ h'.1.2 rfl
-  rw [h2, finsum_mem_insert _ h3 (hfin' R), add_sub_cancel_left]
-
 /-- The powers are separated by the `N`-th roots of unity. -/
 private lemma norm_le_of_roots {N m : ℕ} (hm : m < N) {ω : ℂ} (hω : IsPrimitiveRoot ω N)
     (a : ℕ → ℂ) :
@@ -100,7 +82,7 @@ private lemma sum_laurentCoeff_eq {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : I
       -(f z / g z) + f b / deriv g b / (z - b) +
         tailSeries g (fun l ↦ f l / deriv g l) b N z := by
   have h1 := hasPVSum_tailSeries (d := fun l ↦ f l / deriv g l) (a := b) (N := N)
-    hg.differentiable (hg.finite_inter_ball hφ) hsum hz hN
+    hg.differentiable (hg.finite_inter_ball_of_subset hφ subset_rfl) hsum hz hN
     (T := fun j ↦ -laurentCoeff f g b (j + 1)) fun j hj ↦ by
       have hj' := (Finset.mem_Ico.1 hj).1
       exact (hasPVSum_div_pow hφ hg hf hb (n := j + 1) (by lia)).congr fun l _ ↦ by rw [div_div]
@@ -114,6 +96,42 @@ private lemma sum_laurentCoeff_eq {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : I
     exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ mul_comm _ _)
   rw [h3, div_div]
   linear_combination h2
+
+/-- `|∑_{j<N} c_j r^j (ω^k)^j| ≤ q_k + E` for all `k` gives `r^m |c_m| ≤ ∑_k q_k + E`. -/
+private lemma pow_mul_norm_le_of_roots {N m : ℕ} (hm : m < N) {ω : ℂ} (hω : IsPrimitiveRoot ω N)
+    (c : ℕ → ℂ) {r E : ℝ} (hr : 0 ≤ r) {q : ℕ → ℝ} (hq : ∀ k, 0 ≤ q k)
+    (h : ∀ k, ‖∑ j ∈ Finset.range N, c j * (r * ω ^ k) ^ j‖ ≤ q k + E) :
+    r ^ m * ‖c m‖ ≤ ∑ k ∈ Finset.range N, q k + E := by
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (by lia : 1 ≤ N)
+  have hsep := norm_le_of_roots hm hω fun j ↦ c j * (r : ℂ) ^ j
+  rw [norm_mul, norm_pow, Complex.norm_of_nonneg hr, mul_comm] at hsep
+  refine hsep.trans ((inv_mul_le_iff₀ (by positivity)).2 ?_)
+  have h' : ∀ k ∈ Finset.range N,
+      ‖∑ j ∈ Finset.range N, c j * (r : ℂ) ^ j * ω ^ (k * j)‖ ≤ q k + E := fun k _ ↦ by
+    refine le_of_eq_of_le (congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)) (h k)
+    rw [mul_pow, pow_mul, mul_assoc]
+  refine (Finset.sum_le_sum h').trans ?_
+  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_add]
+  exact add_le_add (le_mul_of_one_le_left (Finset.sum_nonneg fun k _ ↦ hq k) hN1) le_rfl
+
+/-- The representation formula at a point `z ∉ Λ` far from the points of `Λ` other than `b`, as a
+bound of the polynomial `∑_{j<N} S_{j+1} (z-b)^j`. -/
+private lemma norm_sum_laurentCoeff_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {f : ℂ → ℂ} (hf : MemFock φ μ ∞ f) {b : ℂ}
+    (hb : b ∈ zeroSet g) {N : ℕ} (hN : 1 ≤ N)
+    (hsum : Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖f l / deriv g l‖ / dist b l ^ (N + 1))
+    {z : ℂ} (hz : g z ≠ 0) (hfar : ∀ l ∈ zeroSet g, l ≠ b → dist l b ≤ 2 * dist z l) :
+    ‖∑ j ∈ Finset.range N, -laurentCoeff f g b (j + 1) * (z - b) ^ j‖ ≤
+      ‖f z / g z‖ + ‖f b / deriv g b‖ / ‖z - b‖ + 2 * (‖z - b‖ ^ N *
+        ∑' l : ↥(zeroSet g \ {b}), ‖f l / deriv g l‖ / dist b l ^ (N + 1)) := by
+  have htail := norm_tailSeries_le (d := fun l ↦ f l / deriv g l) (a := b) (N := N) hsum
+    (z := z) (r := ‖z - b‖) (C := 2) le_rfl fun l hl ↦ by
+      rw [← dist_eq_norm, ← dist_eq_norm]
+      exact hfar l hl.1 hl.2
+  rw [sum_laurentCoeff_eq hφ hg hf hb hN hsum hz]
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans_eq ?_)
+    (htail.trans_eq (by ring)))
+  rw [norm_neg, norm_div (f b / deriv g b)]
 
 /-- The bound of `ρ(b)^m |p.v. ∑_{λ≠b} d_λ/(λ-b)^{m+1}|`, `m < N`, by the values of `f/g` at `N`
 points near `b`, by `d_b`, and by the sum of Lemma 8. -/
@@ -147,91 +165,49 @@ private lemma exists_coeff_bound {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : Is
     rw [dist_eq_norm, hnorm]
   refine ⟨Z, fun k ↦ (HZ k).2.1, fun k ↦ (HZ k).2.2, fun m hm ↦
     ⟨2 / δ ^ (m + 1), by positivity, fun f hf b hb hsum ↦ ?_⟩⟩
-  set d : ℂ → ℂ := fun l ↦ f l / deriv g l
   set ρ := massRadius μ b
   have hρ : 0 < ρ := hμ.massRadius_pos b
-  set T := ∑' l : ↥(zeroSet g \ {b}), ‖d l‖ / dist b l ^ (N + 1) with hT
+  set T := ∑' l : ↥(zeroSet g \ {b}), ‖f l / deriv g l‖ / dist b l ^ (N + 1)
   have : 0 ≤ T := tsum_nonneg fun _ ↦ div_nonneg (norm_nonneg _) (pow_nonneg dist_nonneg _)
   set q : ℕ → ℝ := fun k ↦ ‖f (Z k b) / g (Z k b)‖
-  set D := ‖d b‖ / ρ with hD
+  set Q := ∑ k ∈ Finset.range N, q k
+  set D := ‖f b / deriv g b‖ / ρ with hD
+  set Y := ρ ^ N * T
+  have hQ : 0 ≤ Q := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hD0 : 0 ≤ D := by positivity
-  set a : ℕ → ℂ := fun j ↦ -laurentCoeff f g b (j + 1) * ((δ * ρ : ℝ) : ℂ) ^ j with ha
-  have hpt : ∀ k, ‖∑ j ∈ Finset.range N, a j * ω ^ (k * j)‖ ≤
-      q k + D / δ + 2 * (ρ ^ N * T) := by
+  have hY0 : 0 ≤ Y := by positivity
+  have hpt : ∀ k, ‖∑ j ∈ Finset.range N,
+      -laurentCoeff f g b (j + 1) * (((δ * ρ : ℝ) : ℂ) * ω ^ k) ^ j‖ ≤ q k + (D / δ + 2 * Y) := by
     intro k
-    have hgZ : g (Z k b) ≠ 0 := ((HZ k).1 b hb).1
-    have hfar := ((HZ k).1 b hb).2
-    have hw : ‖Z k b - b‖ = δ * ρ := hnorm k b
-    have h1 : ∑ j ∈ Finset.range N, a j * ω ^ (k * j) =
-        ∑ j ∈ Finset.range N, -laurentCoeff f g b (j + 1) * (Z k b - b) ^ j :=
-      Finset.sum_congr rfl fun j _ ↦ by
-        simp only [ha, hZ, add_sub_cancel_left, mul_pow, ← pow_mul]
-        ring
-    rw [h1, sum_laurentCoeff_eq hφ hg hf hb hN hsum hgZ]
-    have h2 : ‖d b / (Z k b - b)‖ = D / δ := by
-      rw [norm_div, hw, hD, div_div, mul_comm δ]
-    have h3 : ‖tailSeries g d b N (Z k b)‖ ≤ 2 * (ρ ^ N * T) := by
-      have h4 : ‖tailSeries g d b N (Z k b)‖ ≤ 2 * (δ * ρ) ^ N * T := by
-        have hsum' : Summable fun l : ↥(zeroSet g \ {b}) ↦ ‖d l‖ / dist b l ^ (N + 1) := hsum
-        rw [hT, ← tsum_mul_left]
-        refine tsum_of_norm_bounded (hsum'.mul_left _).hasSum fun l ↦ ?_
-        have hlb : 0 < ‖(l : ℂ) - b‖ := by
-          rw [norm_pos_iff, sub_ne_zero]
-          exact l.property.2
-        have h5 : ‖(l : ℂ) - b‖ ≤ 2 * ‖Z k b - l‖ := by
-          rw [← dist_eq_norm, ← dist_eq_norm]
-          exact hfar l l.property.1 l.property.2
-        rw [norm_div, norm_mul, norm_mul, norm_pow, norm_pow, hw, dist_comm, dist_eq_norm,
-          pow_succ]
-        calc ‖d l‖ * (δ * ρ) ^ N / (‖(l : ℂ) - b‖ ^ N * ‖Z k b - l‖)
-            ≤ ‖d l‖ * (δ * ρ) ^ N / (‖(l : ℂ) - b‖ ^ N * (‖(l : ℂ) - b‖ / 2)) := by
-              gcongr
-              linarith
-          _ = _ := by
-              field_simp
-      refine h4.trans ?_
-      rw [mul_assoc, mul_pow]
-      gcongr
+    have h := norm_sum_laurentCoeff_le hφ hg hf hb hN hsum ((HZ k).1 b hb).1 ((HZ k).1 b hb).2
+    rw [hnorm k b, show Z k b - b = ((δ * ρ : ℝ) : ℂ) * ω ^ k from add_sub_cancel_left _ _] at h
+    have e : ‖f b / deriv g b‖ / (δ * ρ) = D / δ := by rw [hD, div_div, mul_comm δ]
+    have hδN : (δ * ρ) ^ N * T ≤ Y := by
+      rw [mul_pow, mul_assoc]
       exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ hδ.le hδ1)
-    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans ?_) h3)
-    rw [norm_neg, h2]
-  have hsep := norm_le_of_roots hm hω a
-  have ham : ‖a m‖ = δ ^ m * (ρ ^ m * ‖laurentCoeff f g b (m + 1)‖) := by
-    rw [ha]
-    dsimp only
-    rw [norm_mul, norm_neg, norm_pow, Complex.norm_of_nonneg (by positivity), mul_pow]
-    ring
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have : 0 ≤ D / δ + 2 * (ρ ^ N * T) := by positivity
-  have h6 : ‖a m‖ ≤ ∑ k ∈ Finset.range N, q k + (D / δ + 2 * (ρ ^ N * T)) := by
-    refine hsep.trans ?_
-    rw [inv_mul_le_iff₀ (by positivity)]
-    refine (Finset.sum_le_sum fun k _ ↦ hpt k).trans ?_
-    simp_rw [add_assoc (q _)]
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-      mul_add (N : ℝ) (∑ k ∈ Finset.range N, q k)]
-    refine add_le_add (le_mul_of_one_le_left ?_ hN1) le_rfl
-    exact Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hq0 : 0 ≤ ∑ k ∈ Finset.range N, q k := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have h7 : ∑ k ∈ Finset.range N, q k + (D / δ + 2 * (ρ ^ N * T)) ≤
-      2 / δ * (∑ k ∈ Finset.range N, q k + D + ρ ^ N * T) := by
-    have h8 : 1 ≤ 2 / δ := by
+    refine h.trans ?_
+    rw [add_assoc, e]
+    gcongr
+  have h := pow_mul_norm_le_of_roots hm hω (fun j ↦ -laurentCoeff f g b (j + 1))
+    (r := δ * ρ) (by positivity) (fun _ ↦ norm_nonneg _) hpt
+  have h' : Q + (D / δ + 2 * Y) ≤ 2 / δ * (Q + D + Y) := by
+    have h1 : 1 ≤ 2 / δ := by
       rw [le_div_iff₀ hδ]
       linarith
-    have h9 : 2 ≤ 2 / δ := by
+    have h2 : 2 ≤ 2 / δ := by
       rw [le_div_iff₀ hδ]
       linarith
-    have h10 : D / δ ≤ 2 / δ * D := by
+    have h3 : D / δ ≤ 2 / δ * D := by
       rw [div_mul_eq_mul_div]
       gcongr
       linarith
-    have := le_mul_of_one_le_left hq0 h8
-    have := mul_le_mul_of_nonneg_right h9 (show 0 ≤ ρ ^ N * T by positivity)
+    have := le_mul_of_one_le_left hQ h1
+    have := mul_le_mul_of_nonneg_right h2 hY0
     rw [mul_add, mul_add]
     linarith
-  have h11 := ham ▸ h6.trans h7
-  rw [← le_div_iff₀' (pow_pos hδ m)] at h11
-  refine h11.trans_eq ?_
+  have h'' := h.trans h'
+  rw [norm_neg, mul_pow, mul_assoc, ← le_div_iff₀' (pow_pos hδ m)] at h''
+  refine h''.trans_eq ?_
   rw [pow_succ]
   field_simp
 
@@ -274,36 +250,26 @@ theorem transformSummable_of_hasTailBound {φ : ℂ → ℝ} {μ : Measure ℂ} 
   refine ⟨fun b ↦ -laurentCoeff f g b n, fun b hb ↦
     hasPVSum_div_pow_of_tendsto hφ hg hf.1 (tendsto_norm_mul_exp_cocompact hφ hp hf) hb hn, ?_⟩
   obtain ⟨Z, hZ, -, H⟩ := exists_coeff_bound hφ hg (N := N) (hn.trans hnN)
-  obtain ⟨C, hC, H⟩ := H (n - 1) (by lia)
-  set X : zeroSet g → ℝ≥0∞ := fun b ↦ ENNReal.ofReal C *
-    (∑ k ∈ Finset.range N, ENNReal.ofReal ‖f (Z k b) / g (Z k b)‖ +
-      ENNReal.ofReal (‖f b / deriv g b‖ / massRadius μ b) +
-      ENNReal.ofReal (massRadius μ b ^ N * ∑' l : ↥(zeroSet g \ {(b : ℂ)}),
-        ‖f l / deriv g l‖ / dist (b : ℂ) l ^ (N + 1))) with hX
-  have hXfin : ∑' b, X b ^ p ≠ ∞ := by
-    refine tsum_rpow_const_mul_ne_top hp0.le ENNReal.ofReal_ne_top
-      (tsum_rpow_add_ne_top hp (tsum_rpow_add_ne_top hp ?_ ?_) htail)
-    · refine tsum_rpow_finset_sum_ne_top hp _ fun k _ ↦ ?_
-      refine ne_of_eq_of_ne (tsum_congr fun b ↦ ?_) (hZ k p hp f hf).ne
-      exact ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le
-    · refine ne_of_eq_of_ne (tsum_congr fun b ↦ ?_) hdp.ne
-      exact ENNReal.ofReal_rpow_of_nonneg
-        (div_nonneg (norm_nonneg _) (hμ.massRadius_pos _).le) hp0.le
-  refine lt_of_le_of_lt (_root_.tsum_le_tsum fun b ↦ ?_) hXfin.lt_top
+  obtain ⟨C, -, H⟩ := H (n - 1) (by lia)
+  have hD0 : ∀ b : zeroSet g, 0 ≤ ‖f b / deriv g b‖ / massRadius μ b := fun b ↦
+    div_nonneg (norm_nonneg _) (hμ.massRadius_pos _).le
+  have hfin := tsum_ofReal_mul_sum_add_rpow_ne_top hp (Finset.range N) C
+    (u := fun k (b : zeroSet g) ↦ ‖f (Z k b) / g (Z k b)‖)
+    (v := fun b : zeroSet g ↦ ‖f b / deriv g b‖ / massRadius μ b)
+    (w := fun b : zeroSet g ↦ massRadius μ b ^ N * ∑' l : ↥(zeroSet g \ {(b : ℂ)}),
+      ‖f l / deriv g l‖ / dist (b : ℂ) l ^ (N + 1))
+    (fun _ _ ↦ norm_nonneg _) hD0
+    (fun b ↦ mul_nonneg (pow_nonneg (hμ.massRadius_pos _).le _)
+      (tsum_nonneg fun _ ↦ div_nonneg (norm_nonneg _) (pow_nonneg dist_nonneg _)))
+    (fun k _ ↦ ne_of_eq_of_ne
+      (tsum_congr fun b ↦ ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le) (hZ k p hp f hf).ne)
+    (ne_of_eq_of_ne
+      (tsum_congr fun b ↦ ENNReal.ofReal_rpow_of_nonneg (hD0 b) hp0.le) hdp.ne)
+    htail
+  refine lt_of_le_of_lt (_root_.tsum_le_tsum fun b ↦ ?_) hfin.lt_top
   have hρ := hμ.massRadius_pos b
-  rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le]
-  refine ENNReal.rpow_le_rpow ?_ hp0.le
-  have h0 : 0 ≤ ∑ k ∈ Finset.range N, ‖f (Z k b) / g (Z k b)‖ :=
-    Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-  have h1 : 0 ≤ ‖f b / deriv g b‖ / massRadius μ b := by positivity
-  have h2 : 0 ≤ massRadius μ b ^ N * ∑' l : ↥(zeroSet g \ {(b : ℂ)}),
-      ‖f l / deriv g l‖ / dist (b : ℂ) l ^ (N + 1) :=
-    mul_nonneg (by positivity)
-      (tsum_nonneg fun _ ↦ div_nonneg (norm_nonneg _) (pow_nonneg dist_nonneg _))
-  simp only [hX]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _, ← ENNReal.ofReal_add h0 h1,
-    ← ENNReal.ofReal_add (add_nonneg h0 h1) h2, ← ENNReal.ofReal_mul hC, norm_neg]
-  refine ENNReal.ofReal_le_ofReal ?_
+  rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le, norm_neg]
+  refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) hp0.le
   have h := H f hftop b b.property (hsum b b.property)
   rwa [Nat.sub_add_cancel hn] at h
 
@@ -318,83 +284,53 @@ theorem transformBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ :
   rw [norm_neg]
   exact hB b hb
 
+/-- The representation formula for all the points of `Λ`, the centre `a` included. -/
+private lemma hasPVSum_insert_centre {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
+    {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) {f : ℂ → ℂ} (hf : MemFock φ μ ∞ f) {a : ℂ}
+    (ha : a ∈ zeroSet g) {z : ℂ} (hz : g z ≠ 0) :
+    HasPVSum (zeroSet g)
+      (fun l ↦ f l / deriv g l / (z - l) + if l = a then 0 else f l / deriv g l / (l - a))
+      (f z / g z - laurentCoeff f g a 1) := by
+  have h : HasPVSum (zeroSet g \ {a})
+      (fun l ↦ f l / deriv g l / (z - l) + if l = a then 0 else f l / deriv g l / (l - a))
+      (f z / g z - laurentCoeff f g a 1 - f a / (deriv g a * (z - a))) :=
+    (hasPVSum_of_memFock_top hφ hg hf ha hz).congr fun l hl ↦ by
+      have hla : l ≠ a := hl.2
+      simp only [ite_eq_right hla]
+      ring
+  have h' := h.insert_point (hg.finite_inter_ball_of_subset hφ subset_rfl) ha
+  simp only [ite_true, add_zero, div_div] at h' ⊢
+  rwa [add_sub_cancel] at h'
+
 /-- Necessity of (ii) of Theorem 13. -/
 theorem regularizedBounded_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
     {g : ℂ → ℂ} (hg : IsMultiplier φ μ g) (h0 : g 0 = 0) {f : ℂ → ℂ} (hf : MemFock φ μ ∞ f) :
     RegularizedBounded g (zeroSet g) f := by
-  have hfin := hg.finite_inter_ball hφ
+  have hfin := hg.finite_inter_ball_of_subset hφ (Λ := zeroSet g) subset_rfl
   have h0Λ : (0 : ℂ) ∈ zeroSet g := h0
   set d : ℂ → ℂ := fun l ↦ f l / deriv g l with hd
   set L : ℂ → ℂ := fun b ↦ laurentCoeff f g b 1
   obtain ⟨z, hz⟩ : ∃ z, g z ≠ 0 := by
     by_contra! h
-    refine infinite_of_mem_nhds (0 : ℂ) (ball_mem_nhds 0 one_pos)
+    exact infinite_of_mem_nhds (0 : ℂ) (ball_mem_nhds 0 one_pos)
       ((hfin 1).subset fun w hw ↦ ⟨h w, hw⟩)
-  have hpv : ∀ a ∈ zeroSet g, HasPVSum (zeroSet g)
-      (fun l ↦ d l / (z - l) + if l = a then 0 else d l / (l - a)) (f z / g z - L a) := by
-    intro a ha
-    have h : HasPVSum (zeroSet g \ {a})
-        (fun l ↦ d l / (z - l) + if l = a then 0 else d l / (l - a))
-        (f z / g z - L a - f a / (deriv g a * (z - a))) :=
-      (hasPVSum_of_memFock_top hφ hg hf ha hz).congr fun l hl ↦ by
-        have hla : l ≠ a := hl.2
-        simp only [ite_eq_right hla, hd]
-        ring
-    have h' := h.insert_point hfin ha
-    simp only [ite_true, add_zero] at h'
-    have e : d a / (z - a) + (f z / g z - L a - f a / (deriv g a * (z - a))) =
-        f z / g z - L a := by
-      simp only [hd, div_div]
-      ring
-    rwa [e] at h'
   obtain ⟨M, hM0, hM⟩ := (seqNorm_top_lt_top_iff hφ hg f).1
     (seqNorm_lt_top_of_memFock hφ le_top hg.separated hf)
   obtain ⟨B, hB⟩ := exists_bound_laurentCoeff hφ hg hf 0
-  obtain ⟨δ, hδ, hsep⟩ := hg.separated
+  obtain ⟨B', -, hB'⟩ := exists_norm_div_self_le hg.separated h0Λ (d := d) hM0 hM
   refine ⟨fun b ↦ L 0 - L b + d 0 / b + d b / b, fun b hb ↦ ?_,
-    ‖L 0‖ + B + M / δ, fun b hb ↦ ?_⟩
-  · have hb0 : b ≠ 0 := hb.2
-    have hfin' : ∀ R : ℝ, ((zeroSet g \ {b}) ∩ ball 0 R).Finite := fun R ↦
-      (hfin R).subset (inter_subset_inter_left _ sdiff_subset)
-    have h1 := (hpv 0 h0Λ).sub hfin (hpv b hb.1)
-    have h2 := sdiff_point hfin' (c := 0) ⟨h0Λ, hb0.symm⟩ (sdiff_point hfin hb.1 h1)
-    have h3 := h2.const_mul (fun R ↦ (hfin' R).subset (inter_subset_inter_left _ sdiff_subset)) (-1)
-    dsimp only
-    rw [show zeroSet g \ {b, 0} = (zeroSet g \ {b}) \ {0} by
-      rw [Set.sdiff_sdiff, singleton_union]]
-    have e : L 0 - L b + d 0 / b + d b / b = -1 *
-        (f z / g z - L 0 - (f z / g z - L b) -
-          (d b / (z - b) + (if b = 0 then 0 else d b / (b - 0)) -
-            (d b / (z - b) + if b = b then 0 else d b / (b - b))) -
-          (d 0 / (z - 0) + (if (0 : ℂ) = 0 then 0 else d 0 / (0 - 0)) -
-            (d 0 / (z - 0) + if 0 = b then 0 else d 0 / (0 - b)))) := by
-      simp only [ite_true, ite_eq_right hb0, ite_eq_right hb0.symm, sub_zero, zero_sub, div_neg]
-      ring
-    rw [e]
-    refine h3.congr fun l hl ↦ ?_
-    have hl0 : l ≠ 0 := hl.2
-    have hlb : l ≠ b := hl.1.2
-    simp only [ite_eq_right hl0, ite_eq_right hlb, hd]
-    ring
-  · have hb0 : b ≠ 0 := hb.2
-    have e : -f 0 / (deriv g 0 * b) + (L 0 - L b + d 0 / b + d b / b) = L 0 - L b + d b / b := by
+    ‖L 0‖ + B + B', fun b hb ↦ ?_⟩
+  · have h := hasPVSum_sdiff_pair hfin (d := d) h0Λ hb.1 hb.2
+      (hasPVSum_insert_centre hφ hg hf h0Λ hz) (hasPVSum_insert_centre hφ hg hf hb.1 hz)
+    rwa [show f z / g z - L b - (f z / g z - L 0) = L 0 - L b by ring] at h
+  · have e : -f 0 / (deriv g 0 * b) + (L 0 - L b + d 0 / b + d b / b) = L 0 - L b + d b / b := by
       simp only [hd]
       ring
     have h1 : ‖L b‖ ≤ B := by
       have := hB b hb.1
       rwa [pow_zero, one_mul] at this
-    have h2 : ‖d b / b‖ ≤ M / δ := by
-      have h3 : δ * massRadius μ b ≤ ‖b‖ := by
-        rw [← dist_zero_right]
-        exact (mul_le_mul_of_nonneg_left (le_max_left _ _) hδ.le).trans (hsep b hb.1 0 h0Λ hb0)
-      rw [norm_div, div_le_div_iff₀ (norm_pos_iff.2 hb0) hδ]
-      calc ‖d b‖ * δ ≤ M * massRadius μ b * δ := by
-            gcongr
-            exact hM b hb.1
-        _ = M * (δ * massRadius μ b) := by ring
-        _ ≤ M * ‖b‖ := by gcongr
     rw [e]
-    refine (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans ?_) h2)
+    refine (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans ?_) (hB' b hb.1 hb.2))
     exact add_le_add le_rfl h1
 
 end FockTraces
