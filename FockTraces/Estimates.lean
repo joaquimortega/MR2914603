@@ -31,6 +31,31 @@ open scoped ENNReal NNReal
 
 namespace FockTraces
 
+/-- At a zero `λ` of a multiplier, `|c| e^{-φ(λ)} ≃ |c/g'(λ)|/ρ(λ)`. -/
+private theorem norm_mul_exp_le_and_le {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} {C R δ : ℝ}
+    (hb : MultiplierBounds φ μ g C R δ) {l : ℂ} (hl : l ∈ zeroSet g) (hρ : 0 < massRadius μ l)
+    (c : ℂ) :
+    ‖c‖ * Real.exp (-φ l) ≤ C * (‖c / deriv g l‖ / massRadius μ l) ∧
+      ‖c / deriv g l‖ / massRadius μ l ≤ C * (‖c‖ * Real.exp (-φ l)) := by
+  have hC0 : 0 < C := one_pos.trans_le hb.one_le
+  have h1 := hb.le_deriv l hl
+  have h2 := hb.deriv_le l hl
+  have hD : 0 < ‖deriv g l‖ := lt_of_lt_of_le (by positivity) h1
+  have e1 : C⁻¹ * Real.exp (φ l) ≤ ‖deriv g l‖ * massRadius μ l := by
+    rw [← div_le_iff₀ hρ, mul_div_assoc]; exact h1
+  have e2 : ‖deriv g l‖ * massRadius μ l ≤ C * Real.exp (φ l) := by
+    rw [← le_div_iff₀ hρ, mul_div_assoc]; exact h2
+  have hP : 0 < ‖deriv g l‖ * massRadius μ l := mul_pos hD hρ
+  have he := Real.exp_pos (φ l)
+  rw [norm_div, div_div, Real.exp_neg, ← div_eq_mul_inv]
+  constructor
+  · rw [← mul_div_assoc, div_le_div_iff₀ he hP]
+    nlinarith [mul_le_mul_of_nonneg_left e2 (norm_nonneg c)]
+  · rw [← mul_div_assoc, div_le_div_iff₀ hP he]
+    have e3 : Real.exp (φ l) ≤ C * (‖deriv g l‖ * massRadius μ l) := by
+      rwa [inv_mul_le_iff₀ hC0] at e1
+    nlinarith [mul_le_mul_of_nonneg_left e3 (norm_nonneg c)]
+
 /-- Condition (a) in terms of `d_λ = c_λ/g'(λ)`, `1 ≤ p < ∞` (this is how (6) follows from (4)). -/
 theorem seqNorm_lt_top_iff {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) {g : ℂ → ℂ}
     (hg : IsMultiplier φ μ g) {p : ℝ} (hp : 1 ≤ p) (c : ℂ → ℂ) :
@@ -40,28 +65,8 @@ theorem seqNorm_lt_top_iff {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoubli
   obtain ⟨C, R, δ, hb⟩ := IsMultiplier.exists_bounds hφ hg
   have hp0 : 0 < p := by linarith
   have hC0 : 0 < C := one_pos.trans_le hb.one_le
-  have hcmp : ∀ l : zeroSet g,
-      ‖c l‖ * Real.exp (-φ l) ≤ C * (‖c l / deriv g l‖ / massRadius μ l) ∧
-        ‖c l / deriv g l‖ / massRadius μ l ≤ C * (‖c l‖ * Real.exp (-φ l)) := by
-    intro l
-    have hρ := hμ.massRadius_pos (l : ℂ)
-    have h1 := hb.le_deriv l l.property
-    have h2 := hb.deriv_le l l.property
-    have hD : 0 < ‖deriv g l‖ := lt_of_lt_of_le (by positivity) h1
-    have e1 : C⁻¹ * Real.exp (φ l) ≤ ‖deriv g l‖ * massRadius μ l := by
-      rw [← div_le_iff₀ hρ, mul_div_assoc]; exact h1
-    have e2 : ‖deriv g l‖ * massRadius μ l ≤ C * Real.exp (φ l) := by
-      rw [← le_div_iff₀ hρ, mul_div_assoc]; exact h2
-    have hP : 0 < ‖deriv g l‖ * massRadius μ l := mul_pos hD hρ
-    have he := Real.exp_pos (φ l)
-    rw [norm_div, div_div, Real.exp_neg, ← div_eq_mul_inv]
-    constructor
-    · rw [← mul_div_assoc, div_le_div_iff₀ he hP]
-      nlinarith [mul_le_mul_of_nonneg_left e2 (norm_nonneg (c l))]
-    · rw [← mul_div_assoc, div_le_div_iff₀ hP he]
-      have e3 : Real.exp (φ l) ≤ C * (‖deriv g l‖ * massRadius μ l) := by
-        rwa [inv_mul_le_iff₀ hC0] at e1
-      nlinarith [mul_le_mul_of_nonneg_left e3 (norm_nonneg (c l))]
+  have hcmp := fun l : zeroSet g ↦
+    norm_mul_exp_le_and_le hb l.property (hμ.massRadius_pos (l : ℂ)) (c l)
   have key : ∀ a b : zeroSet g → ℝ, (∀ l, 0 ≤ a l) → (∀ l, 0 ≤ b l) → (∀ l, a l ≤ C * b l) →
       ∑' l, ENNReal.ofReal (b l ^ p) < ∞ → ∑' l, ENNReal.ofReal (a l ^ p) < ∞ := by
     intro a b ha hb' hab h
@@ -107,27 +112,8 @@ theorem seqNorm_top_lt_top_iff {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDo
       ‖c l‖ * Real.exp (-φ l) ≤ C * (‖c l / deriv g l‖ / massRadius μ l) ∧
         ‖c l / deriv g l‖ ≤ C * (‖c l‖ * Real.exp (-φ l)) * massRadius μ l := by
     intro l hl
-    have hρ := hμ.massRadius_pos l
-    have h1 := hb.le_deriv l hl
-    have h2 := hb.deriv_le l hl
-    have hD : 0 < ‖deriv g l‖ := lt_of_lt_of_le (by positivity) h1
-    have e1 : C⁻¹ * Real.exp (φ l) ≤ ‖deriv g l‖ * massRadius μ l := by
-      rw [← div_le_iff₀ hρ, mul_div_assoc]; exact h1
-    have e2 : ‖deriv g l‖ * massRadius μ l ≤ C * Real.exp (φ l) := by
-      rw [← le_div_iff₀ hρ, mul_div_assoc]; exact h2
-    have hP : 0 < ‖deriv g l‖ * massRadius μ l := mul_pos hD hρ
-    have he := Real.exp_pos (φ l)
-    rw [norm_div, Real.exp_neg, ← div_eq_mul_inv]
-    constructor
-    · rw [div_div, ← mul_div_assoc, div_le_div_iff₀ he hP]
-      nlinarith [mul_le_mul_of_nonneg_left e2 (norm_nonneg (c l))]
-    · rw [div_le_iff₀ hD]
-      have e3 : Real.exp (φ l) ≤ C * (‖deriv g l‖ * massRadius μ l) := by
-        rwa [inv_mul_le_iff₀ hC0] at e1
-      have e4 : C * (‖c l‖ / Real.exp (φ l)) * massRadius μ l * ‖deriv g l‖ =
-          ‖c l‖ * (C * (‖deriv g l‖ * massRadius μ l)) / Real.exp (φ l) := by ring
-      rw [e4, le_div_iff₀ he]
-      exact mul_le_mul_of_nonneg_left e3 (norm_nonneg _)
+    have h := norm_mul_exp_le_and_le hb hl (hμ.massRadius_pos l) (c l)
+    exact ⟨h.1, (div_le_iff₀ (hμ.massRadius_pos l)).1 h.2⟩
   rw [hseq]
   constructor
   · rintro ⟨K, hK, h⟩
@@ -154,10 +140,7 @@ theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
   obtain ⟨Cd, hd⟩ := hφ.doubling
   obtain ⟨Cd', hμ⟩ := hφ.exists_isDoublingMeasure
   obtain ⟨C₀, -, h19⟩ := lemma19a Cd 1 one_pos
-  obtain ⟨A, -, hcomp⟩ := exists_massRadius_comparable hμ 1
-  obtain ⟨t, ht⟩ := exists_isLemma3Exponent Cd'
-  have ht' : IsLemma3Exponent μ t := ht μ hμ
-  obtain ⟨A', -, h3⟩ := IsLemma3Exponent.exists_massRadius_le hμ ht' one_pos
+  obtain ⟨M, hM⟩ := exists_massRadius_le_mul_norm_add hμ (ε := 1 / 4) (by norm_num)
   have hp0 : 0 < p := by linarith
   set P : ℝ≥0∞ := ENNReal.ofReal p with hP
   have hP1 : 1 ≤ P := by rw [hP, ← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp
@@ -196,27 +179,11 @@ theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
       (Or.inr ENNReal.ofReal_ne_top)
     rwa [mul_zero] at h2
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
-  -- `ρ(z) ≤ |z|/2` for `|z|` large, since `ρ(z) ≤ C |z|^{1-t}`
-  set B : ℝ := A' * massRadius μ 0 ^ t with hB
-  have hsmall : ∀ᶠ r : ℝ in atTop, B * r ^ (1 - t) ≤ r / 2 := by
-    filter_upwards [(tendsto_rpow_atTop ht'.1).eventually_ge_atTop (2 * B), eventually_gt_atTop 0]
-      with r hr hr0
-    have e : r ^ t * r ^ (1 - t) = r := by
-      rw [← Real.rpow_add hr0, add_sub_cancel, Real.rpow_one]
-    have := mul_le_mul_of_nonneg_right hr (Real.rpow_nonneg hr0.le (1 - t))
-    rw [e] at this
-    linarith
   have hnorm := tendsto_norm_cocompact_atTop (E := ℂ)
   filter_upwards [hnorm.eventually_gt_atTop (2 * (n : ℝ)),
-    hnorm.eventually_gt_atTop (A * massRadius μ 0), hnorm.eventually hsmall] with z hz hz0 hzs
-  have hρz : massRadius μ z ≤ ‖z‖ / 2 := by
-    rcases le_or_gt (massRadius μ z) (dist z 0) with h | h
-    · have h' := h3 z 0 (by rwa [one_mul])
-      rw [dist_zero_right, ← mul_assoc, ← hB] at h'
-      exact h'.trans hzs
-    · have h' := (hcomp z 0 (by rw [one_mul]; exact h.le)).2
-      rw [dist_zero_right] at h
-      linarith
+    hnorm.eventually_ge_atTop (4 * M)] with z hz hzM
+  -- `ρ(z) ≤ |z|/2` for `|z|` large
+  have hρz : massRadius μ z ≤ ‖z‖ / 2 := by linarith [hM z]
   have hsub : rhoBall μ z 1 ⊆ {w | (n : ℝ) ≤ ‖w‖} := by
     intro w hw
     rw [rhoBall, one_mul, mem_ball'] at hw
@@ -237,8 +204,15 @@ theorem tendsto_norm_mul_exp_cocompact {φ : ℂ → ℝ} {μ : Measure ℂ} (h�
 
 /-- `F^p_φ ⊆ F^∞_φ`. -/
 theorem memFock_top_of_memFock {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ ∞ f := by
-  exact MemFock.of_le hφ hp le_top hf
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : MemFock φ μ p f) : MemFock φ μ ∞ f :=
+  MemFock.of_le hφ hp le_top hf
+
+/-- `|f(z)| e^{-φ(z)} ≤ ‖f‖_{F^∞_φ}` for `f ∈ F^∞_φ`. -/
+theorem norm_mul_exp_le_toReal_fockNorm_top {φ : ℂ → ℝ} {μ : Measure ℂ} {f : ℂ → ℂ}
+    (hf : MemFock φ μ ∞ f) (z : ℂ) : ‖f z‖ * Real.exp (-φ z) ≤ (fockNorm φ μ ∞ f).toReal := by
+  refine (ENNReal.ofReal_le_iff_le_toReal hf.2.ne).1 ?_
+  rw [fockNorm_top]
+  exact le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z
 
 
 /-- `|f(z)/g(z)| ≤ |f(z)| e^{-φ(z)} / k` if `k e^{φ(z)} ≤ |g(z)|`. -/
@@ -284,6 +258,69 @@ theorem tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoub
     (mul_le_mul_of_nonneg_left (hSc z hz) (Real.exp_pos _).le) (inv_nonneg.2 hC.le)
 
 
+/-- A point `z` with `|z - λ| = δ ρ(λ)`, `δ ≤ δ₀/4`, is far from the other points of `Λ`. -/
+private theorem lt_dist_and_dist_le_two_mul {μ : Measure ℂ} {δ δ₀ : ℝ} {b l z : ℂ}
+    (hρ : 0 < massRadius μ b) (hδ₀ : 0 < δ₀) (hδ : δ ≤ δ₀ / 4) (hz : dist z b = δ * massRadius μ b)
+    (hsep : δ₀ * max (massRadius μ l) (massRadius μ b) ≤ dist l b) :
+    δ * massRadius μ b < dist z l ∧ dist l b ≤ 2 * dist z l := by
+  have h1 := (mul_le_mul_of_nonneg_left (le_max_right _ _) hδ₀.le).trans hsep
+  have h2 := dist_triangle_left l b z
+  rw [hz] at h2
+  have h3 := mul_le_mul_of_nonneg_right hδ hρ.le
+  have h4 := mul_pos hδ₀ hρ
+  constructor <;> linarith
+
+/-- The points `z_λ`, `|z_λ - λ| = δ ρ(λ)`, `δ` small, are `ρ`-separated and distinct. -/
+private theorem isRhoSeparated_image_and_injOn {μ : Measure ℂ} (hρ : ∀ z, 0 < massRadius μ z)
+    {Λ : Set ℂ} {Z : ℂ → ℂ} {δ δ₀ A : ℝ} (hδ₀ : 0 < δ₀) (hδ : δ ≤ δ₀ / 4) (hA : 0 < A)
+    (hsep : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ₀ * max (massRadius μ a) (massRadius μ b) ≤ dist a b)
+    (hZ : ∀ b ∈ Λ, dist (Z b) b = δ * massRadius μ b)
+    (hρZ : ∀ b ∈ Λ, massRadius μ (Z b) ≤ A * massRadius μ b) :
+    IsRhoSeparated μ (Z '' Λ) ∧ InjOn Z Λ := by
+  have hZsep : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b →
+      δ₀ / 2 * max (massRadius μ a) (massRadius μ b) ≤ dist (Z a) (Z b) := by
+    intro a ha b hb hne
+    have h1 := hsep a ha b hb hne
+    have h2 := dist_triangle4 a (Z a) (Z b) b
+    rw [dist_comm a (Z a), hZ a ha, hZ b hb] at h2
+    have h3 : δ * massRadius μ a ≤ δ₀ / 4 * max (massRadius μ a) (massRadius μ b) :=
+      mul_le_mul hδ (le_max_left _ _) (hρ a).le (by positivity)
+    have h4 : δ * massRadius μ b ≤ δ₀ / 4 * max (massRadius μ a) (massRadius μ b) :=
+      mul_le_mul hδ (le_max_right _ _) (hρ b).le (by positivity)
+    linarith
+  refine ⟨⟨δ₀ / (2 * A), by positivity, ?_⟩, fun a ha b hb h ↦ by_contra fun hne ↦ ?_⟩
+  · rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
+    have hab : a ≠ b := fun h ↦ hne (by rw [h])
+    refine le_trans ?_ (hZsep a ha b hb hab)
+    have h : max (massRadius μ (Z a)) (massRadius μ (Z b)) ≤
+        A * max (massRadius μ a) (massRadius μ b) :=
+      max_le ((hρZ a ha).trans (mul_le_mul_of_nonneg_left (le_max_left _ _) hA.le))
+        ((hρZ b hb).trans (mul_le_mul_of_nonneg_left (le_max_right _ _) hA.le))
+    refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
+    field_simp
+  · have h1 := (mul_pos (half_pos hδ₀) (lt_max_of_lt_left (hρ a))).trans_le (hZsep a ha b hb hne)
+    rw [h, dist_self] at h1
+    exact lt_irrefl _ h1
+
+/-- `|g(z)| ≳ e^{φ(z)}` if `z` is at distance `≥ δ ρ(λ)` from the zeros of the multiplier `g` and
+`ρ(z) ≤ A ρ(λ)`. -/
+private theorem le_norm_of_le_dist {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} {C R δ₀ δ A : ℝ}
+    (hb : MultiplierBounds φ μ g C R δ₀) (hρ : ∀ z, 0 < massRadius μ z) (hδ : 0 < δ) (hA : 0 < A)
+    {b z : ℂ} (hbz : b ∈ zeroSet g) (hz : ∀ l ∈ zeroSet g, δ * massRadius μ b ≤ dist z l)
+    (hρz : massRadius μ z ≤ A * massRadius μ b) :
+    C⁻¹ * (δ / A) * Real.exp (φ z) ≤ ‖g z‖ := by
+  have hC0 : 0 < C := one_pos.trans_le hb.one_le
+  refine le_trans ?_ (hb.le_norm z)
+  have hinf : δ * massRadius μ b ≤ infDist z (zeroSet g) := (le_infDist ⟨b, hbz⟩).2 hz
+  have h : δ / A ≤ infDist z (zeroSet g) / massRadius μ z := by
+    rw [div_le_div_iff₀ hA (hρ _)]
+    calc δ * massRadius μ z ≤ δ * (A * massRadius μ b) := mul_le_mul_of_nonneg_left hρz hδ.le
+      _ = δ * massRadius μ b * A := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hinf hA.le
+  rw [mul_assoc, mul_comm (δ / A)]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h (Real.exp_pos _).le)
+    (inv_nonneg.2 hC0.le)
+
 /-- The estimate (5) for points `z_λ` with `|z_λ - λ| = δ ρ(λ)`, `δ` small, `1 ≤ p < ∞`, and the
 corresponding bound for `p = ∞`. -/
 theorem exists_tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ)
@@ -304,91 +341,39 @@ theorem exists_tsum_quotient_lt_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ :
   have hδ₁ := hb.δ_le
   refine ⟨δ₀ / 4, by positivity, fun δ hδ hδ₂ Z hZ ↦ ?_⟩
   have hρ := hμ.massRadius_pos
-  have hsep : ∀ b ∈ zeroSet g, ∀ l ∈ zeroSet g, l ≠ b → δ₀ * massRadius μ b ≤ dist l b :=
-    fun b hbz l hl hne ↦ (mul_le_mul_of_nonneg_left (le_max_right _ _) hδ₀.le).trans
+  have hfar : ∀ b ∈ zeroSet g, ∀ l ∈ zeroSet g, l ≠ b →
+      δ * massRadius μ b < dist (Z b) l ∧ dist l b ≤ 2 * dist (Z b) l :=
+    fun b hbz l hl hne ↦ lt_dist_and_dist_le_two_mul (hρ b) hδ₀ hδ₂ (hZ b hbz)
       (hb.separated l hl b hbz hne)
-  have hfar : ∀ b ∈ zeroSet g, ∀ l ∈ zeroSet g, l ≠ b → δ * massRadius μ b < dist (Z b) l := by
-    intro b hbz l hl hne
-    have h1 := hsep b hbz l hl hne
-    have h2 := dist_triangle_left l b (Z b)
-    rw [hZ b hbz] at h2
-    nlinarith [hρ b, mul_le_mul_of_nonneg_right hδ₂ (hρ b).le]
   have hρZ : ∀ b ∈ zeroSet g, massRadius μ (Z b) ≤ A * massRadius μ b := by
     intro b hbz
     refine (hcomp b (Z b) ?_).1
     rw [dist_comm, hZ b hbz]
     exact mul_le_mul_of_nonneg_right (by linarith) (hρ b).le
   have hlow : ∀ b ∈ zeroSet g, C⁻¹ * (δ / A) * Real.exp (φ (Z b)) ≤ ‖g (Z b)‖ := by
-    intro b hbz
-    refine le_trans ?_ (hb.le_norm (Z b))
-    have hinf : δ * massRadius μ b ≤ infDist (Z b) (zeroSet g) := by
-      refine (le_infDist ⟨b, hbz⟩).2 fun l hl ↦ ?_
-      by_cases h : l = b
-      · rw [h, hZ b hbz]
-      · exact (hfar b hbz l hl h).le
-    have h : δ / A ≤ infDist (Z b) (zeroSet g) / massRadius μ (Z b) := by
-      rw [div_le_div_iff₀ hA0 (hρ _)]
-      calc δ * massRadius μ (Z b) ≤ δ * (A * massRadius μ b) :=
-            mul_le_mul_of_nonneg_left (hρZ b hbz) hδ.le
-        _ = δ * massRadius μ b * A := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_right hinf hA0.le
-    rw [mul_assoc, mul_comm (δ / A)]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h (Real.exp_pos _).le)
-      (inv_nonneg.2 hC0.le)
+    refine fun b hbz ↦ le_norm_of_le_dist hb hρ hδ hA0 hbz (fun l hl ↦ ?_) (hρZ b hbz)
+    by_cases h : l = b
+    · rw [h, hZ b hbz]
+    · exact (hfar b hbz l hl h).1.le
   have hk : 0 < C⁻¹ * (δ / A) := by positivity
-  have hZsep : ∀ a ∈ zeroSet g, ∀ b ∈ zeroSet g, a ≠ b →
-      δ₀ / 2 * max (massRadius μ a) (massRadius μ b) ≤ dist (Z a) (Z b) := by
-    intro a ha b hbz hne
-    have h1 := hb.separated a ha b hbz hne
-    have h2 := dist_triangle4 a (Z a) (Z b) b
-    rw [dist_comm a (Z a), hZ a ha, hZ b hbz] at h2
-    have h3 : δ * massRadius μ a ≤ δ₀ / 4 * max (massRadius μ a) (massRadius μ b) :=
-      mul_le_mul hδ₂ (le_max_left _ _) (hρ a).le (by positivity)
-    have h4 : δ * massRadius μ b ≤ δ₀ / 4 * max (massRadius μ a) (massRadius μ b) :=
-      mul_le_mul hδ₂ (le_max_right _ _) (hρ b).le (by positivity)
-    linarith
-  have hZpos : ∀ a ∈ zeroSet g, ∀ b ∈ zeroSet g, a ≠ b → 0 < dist (Z a) (Z b) :=
-    fun a ha b hbz hne ↦ lt_of_lt_of_le
-      (mul_pos (by positivity) (lt_of_lt_of_le (hρ a) (le_max_left _ _))) (hZsep a ha b hbz hne)
-  have hinj : InjOn Z (zeroSet g) := by
-    intro a ha b hbz h
-    by_contra hne
-    have := hZpos a ha b hbz hne
-    rw [h, dist_self] at this
-    exact lt_irrefl _ this
-  have hS : IsRhoSeparated μ (Z '' zeroSet g) := by
-    refine ⟨δ₀ / (2 * A), by positivity, ?_⟩
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hbz, rfl⟩ hne
-    have hab : a ≠ b := fun h ↦ hne (by rw [h])
-    refine le_trans ?_ (hZsep a ha b hbz hab)
-    have h : max (massRadius μ (Z a)) (massRadius μ (Z b)) ≤
-        A * max (massRadius μ a) (massRadius μ b) :=
-      max_le ((hρZ a ha).trans (mul_le_mul_of_nonneg_left (le_max_left _ _) hA0.le))
-        ((hρZ b hbz).trans (mul_le_mul_of_nonneg_left (le_max_right _ _) hA0.le))
-    refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
-    field_simp
+  obtain ⟨hS, hinj⟩ :=
+    isRhoSeparated_image_and_injOn hρ hδ₀ hδ₂ hA0 hb.separated hZ hρZ
   refine ⟨fun b hbz ↦ ⟨?_, fun l hl hne ↦ ?_⟩, fun p hp f hf ↦ ?_, fun f hf ↦ ?_⟩
   · intro hz
     by_cases h : Z b = b
     · have := hZ b hbz
       rw [h, dist_self] at this
       exact (mul_pos hδ (hρ b)).ne this
-    · have := hfar b hbz (Z b) hz h
+    · have := (hfar b hbz (Z b) hz h).1
       rw [dist_self] at this
       exact absurd this (not_lt.2 (mul_pos hδ (hρ b)).le)
-  · have h1 := hsep b hbz l hl hne
-    have h2 := dist_triangle_left l b (Z b)
-    rw [hZ b hbz] at h2
-    nlinarith [hρ b, mul_le_mul_of_nonneg_right hδ₂ (hρ b).le]
+  · exact (hfar b hbz l hl hne).2
   · have h := tsum_quotient_lt_top_of_le hφ (g := g) hS hk
       (by rintro _ ⟨b, hbz, rfl⟩; exact hlow b hbz) hp hf
     rwa [← (Equiv.Set.imageOfInjOn Z (zeroSet g) hinj).tsum_eq] at h
-  · have h2 := hf.2
-    rw [fockNorm_top] at h2
-    refine ⟨(C⁻¹ * (δ / A))⁻¹ * (⨆ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))).toReal,
+  · exact ⟨(C⁻¹ * (δ / A))⁻¹ * (fockNorm φ μ ∞ f).toReal,
       fun b hbz ↦ (norm_div_le_of_le hk (hlow b hbz)).trans
-        (mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hk.le))⟩
-    exact (ENNReal.ofReal_le_iff_le_toReal h2.ne).1
-      (le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) (Z b))
+        (mul_le_mul_of_nonneg_left (norm_mul_exp_le_toReal_fockNorm_top hf (Z b))
+          (inv_nonneg.2 hk.le))⟩
 
 end FockTraces

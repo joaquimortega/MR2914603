@@ -17,8 +17,8 @@ public import WeightedFock.Metric
 /-!
 # The radius `ρ`, separated sequences and critical lattices (Section 2)
 
-Lemma 3, the growth `ρ(z) = o(|z|)`, the sums over `ρ`-separated sequences that are used in Lemma 8 and in Lemma 14, the
-Euclidean form of the definition of a multiplier, and the cells
+Lemma 3, the growth `ρ(z) = o(|z|)`, the sums over `ρ`-separated sequences that are used in
+Lemma 8 and in Lemma 14, the Euclidean form of the definition of a multiplier, and the cells
 `Q_λ = {z : d_φ(z, Λ) = d_φ(z, λ)}`.
 
 ## Implementation notes
