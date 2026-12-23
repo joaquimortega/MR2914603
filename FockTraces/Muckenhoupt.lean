@@ -238,8 +238,8 @@ private theorem exists_le_lintegral_ball_rpow_of_le {ρ : ℂ → ℝ} {A e s : 
     refine le_trans (mul_le_mul_of_nonneg_left ?_ (by positivity)) (h z)
     exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) he
   refine le_of_eq_of_le ?_ (setLIntegral_mono' measurableSet_ball hpt)
-  rw [setLIntegral_const, Complex.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-    ENNReal.ofReal_mul hm0.le, ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
+  rw [setLIntegral_const, volume_ball_eq_ofReal _ zero_le_one, one_pow, mul_one,
+    ENNReal.ofReal_mul hm0.le]
 
 /-! ### The examples -/
 
@@ -293,10 +293,8 @@ theorem not_isMuckenhoupt_rpow {β p q : ℝ} (hβ : 0 < β) (hpq : p.HolderConj
   have h1 := le_trans (mul_le_mul' (ENNReal.rpow_le_rpow (hI R hR) (one_div_nonneg.2 hp.le))
     (ENNReal.rpow_le_rpow (hJ R hR) (one_div_nonneg.2 hq.le))) (hB 0 R hR0)
   have hV : (B : ℝ≥0∞) * volume (ball (0 : ℂ) R) = ENNReal.ofReal (B * Real.pi * R ^ 2) := by
-    rw [Complex.volume_ball, ← ENNReal.ofReal_pow hR0.le, ← NNReal.coe_real_pi,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    ring
+    rw [volume_ball_eq_ofReal _ hR0.le, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul B.coe_nonneg, mul_assoc]
   rw [hV, ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_rpow_of_pos hc₂0,
     ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity),
     Real.mul_rpow hc₁0.le (by positivity), ← Real.rpow_mul hR0.le, mul_one_div] at h1
