@@ -7,6 +7,7 @@ module
 
 public import FockTraces.Representation.PrincipalValue
 public import FockTraces.Representation.Series
+import MarcoMassanedaOrtega.Fock
 
 /-!
 # Representation formulas (Section 4)
@@ -51,13 +52,6 @@ private theorem deriv_ne_zero_of_mem (hφ : IsDoublingWeight φ μ) (hg : IsMult
   have hρ := hμ.massRadius_pos l
   exact norm_pos_iff.1 (lt_of_lt_of_le (by positivity) (hb.le_deriv l hl))
 
-/-- A multiplier has finitely many zeros in every disc. -/
-private theorem finite_zeros (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g)
-    {Λ : Set ℂ} (hΛ : Λ ⊆ zeroSet g) (R : ℝ) : (Λ ∩ ball 0 R).Finite := by
-  obtain ⟨Cd, hμ⟩ := hφ.exists_isDoublingMeasure
-  exact (finite_inter_closedBall hμ hg.separated 0 R).subset
-    (inter_subset_inter hΛ ball_subset_closedBall)
-
 private theorem zeros_nonempty (hg : IsMultiplier φ μ g) : (zeroSet g).Nonempty := by
   obtain ⟨R, hR⟩ := hg.dense
   obtain ⟨l, hl, -⟩ := hR 0
@@ -79,14 +73,11 @@ private theorem exists_norm_div_deriv_le (hφ : IsDoublingWeight φ μ) (hg : Is
 private theorem exists_norm_le_of_memFock_top (hf : MemFock φ μ ∞ f) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ z, ‖f z‖ ≤ M * Real.exp (φ z) := by
   have h := hf.2
-  simp only [fockNorm, ↓reduceIte] at h
-  refine ⟨_, ENNReal.toReal_nonneg (a := ⨆ z, ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))),
-    fun z ↦ ?_⟩
-  have hz := ENNReal.toReal_mono h.ne
-    (le_iSup (fun z ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) z)
-  rw [ENNReal.toReal_ofReal (by positivity), Real.exp_neg, ← div_eq_mul_inv,
-    div_le_iff₀ (Real.exp_pos _)] at hz
-  exact hz
+  rw [fockNorm_top, iSup_ofReal_lt_top_iff] at h
+  obtain ⟨M, hM⟩ := h
+  refine ⟨max M 0, le_max_right _ _, fun z ↦ ?_⟩
+  have hz := (hM z).trans (le_max_left M 0)
+  rwa [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at hz
 
 /-- `∑_{λ ≠ a} |d_λ| |λ - a|^{-m}` and `∑_{λ ≠ a} |λ - a|^{-m}` converge for some `m`. -/
 private theorem exists_summable_pow (hφ : IsDoublingWeight φ μ) (hg : IsMultiplier φ μ g)
@@ -205,7 +196,7 @@ theorem hasPVSum_of_memFock_top {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsD
   obtain ⟨m, hm, hsum, hrep⟩ := exists_div_eq_series hφ hg hf ha
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := Nat.exists_eq_succ_of_ne_zero hm
   have hfin : ∀ R : ℝ, ((zeroSet g \ {a}) ∩ ball 0 R).Finite :=
-    finite_zeros hφ hg sdiff_subset
+    hg.finite_inter_ball_of_subset hφ sdiff_subset
   have hsumz : Summable fun l : ↥(zeroSet g \ {a}) ↦ pvCoeff f g a (n + 1) l / (z - l) := by
     have hr := infDist_zeros_pos hg hz
     refine Summable.of_norm_bounded (hsum.div_const (infDist z (zeroSet g))) fun l ↦ ?_
@@ -317,7 +308,7 @@ theorem lemma14_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
   obtain ⟨a, ha⟩ := zeros_nonempty hg
   have hp' : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
   have hfin : ∀ R : ℝ, ((zeroSet g \ {a}) ∩ ball 0 R).Finite :=
-    finite_zeros hφ hg sdiff_subset
+    hg.finite_inter_ball_of_subset hφ sdiff_subset
   have h1 := hasPVSum_of_memFock_top hφ hg (memFock_top_of_memFock hφ hp' hf) ha hz
   have h2 := hasPVSum_div_pow_of_tendsto hφ hg hf.1
     (tendsto_norm_mul_exp_cocompact hφ hp hf) ha le_rfl
@@ -328,7 +319,7 @@ theorem lemma14_ii {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight
     refine h.congr fun l _ ↦ ?_
     rw [pow_one, ← div_div (f l) (deriv g l) (l - a), ← div_div (f l) (deriv g l) (z - l)]
     ring
-  have h4 := h3.insert_point (finite_zeros hφ hg subset_rfl) ha
+  have h4 := h3.insert_point (hg.finite_inter_ball_of_subset hφ subset_rfl) ha
   rw [add_sub_cancel] at h4
   exact ⟨_, h4, (mul_div_cancel₀ _ hz).symm⟩
 
@@ -344,9 +335,8 @@ theorem remark1 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
   refine ⟨fun C ↦ ?_, fun f' hf' h ↦ ?_⟩
   · obtain ⟨M, -, hM⟩ := exists_norm_le_of_memFock_top hf
     refine ⟨hf.1.add (hg.differentiable.const_mul C), ?_⟩
-    simp only [fockNorm, ↓reduceIte]
-    refine lt_of_le_of_lt (iSup_le fun z ↦ ENNReal.ofReal_le_ofReal
-      (?_ : _ ≤ M + ‖C‖ * (C₀ * R))) ENNReal.ofReal_lt_top
+    rw [fockNorm_top, iSup_ofReal_lt_top_iff]
+    refine ⟨M + ‖C‖ * (C₀ * R), fun z ↦ ?_⟩
     have hC₀ : 0 < C₀ := one_pos.trans_le hb.one_le
     have hgz : ‖g z‖ ≤ C₀ * R * Real.exp (φ z) := by
       refine (hb.norm_le z).trans ?_
@@ -419,7 +409,7 @@ theorem remark3 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ
       _ ≤ _ := by gcongr
   obtain ⟨s, hs, hfs⟩ := lemma14_ii hφ hg le_rfl hf1 hz
   have h := hasPVSum_of_summable (a := fun l ↦ f l / (deriv g l * (z - l)))
-    (finite_zeros hφ hg subset_rfl) hsum.of_norm
+    (hg.finite_inter_ball_of_subset hφ subset_rfl) hsum.of_norm
   exact ⟨hsum, by rw [← hs.unique h]; exact hfs⟩
 
 end FockTraces
