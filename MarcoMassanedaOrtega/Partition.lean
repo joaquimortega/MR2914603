@@ -52,7 +52,7 @@ theorem centre_mem_toSet {b : Box} (hx : b.x₁ < b.x₂) (hy : b.y₁ < b.y₂)
     b.centre ∈ b.toSet := by
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> dsimp only [centre] <;> linarith
 
-/-- Inner and outer discs of a box of mass one (Theorem 8 (c), corrected; blueprint §3.3):
+/-- Inner and outer discs of a box of mass one (Theorem 8 (c), corrected):
 `D(c, ρ(c)/(2L)) ⊆ b ⊆ D̄(c, 2Lρ(c))`. -/
 theorem inner_outer {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) {L : ℝ} {b : Box}
     (hb : b.IsRatioLE L) (h1 : μ b.toSet = 1) :

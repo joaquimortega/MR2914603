@@ -405,12 +405,12 @@ theorem rect_inner_outer {L : ℝ} (hL : 1 ≤ L) {x₁ x₂ y₁ y₂ : ℝ} (h
       nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
 
-/-- The number of slab doublings in the proof of `exists_rect_partition` (M05 §3.5):
+/-- The number of slab doublings in the proof of `exists_rect_partition`:
 `k₀ = ⌈log(C₀ + 1) / log(1 + η_s)⌉₊` with `η_s = 1/(2 max C_E 1)`. -/
 def rectRatioK₀ (C₀ : ℕ) (C_E : ℝ) : ℕ :=
   ⌈Real.log (C₀ + 1) / Real.log (1 + 1 / (2 * max C_E 1))⌉₊
 
-/-- The explicit side-ratio bound of `exists_rect_partition` (M05 §3.5): `L = max 3 (1/c_*)`
+/-- The explicit side-ratio bound of `exists_rect_partition`: `L = max 3 (1/c_*)`
 with `c_* = 3^{-k₀} min(1/4, κ)`.  It depends only on `C₀`, `C_E` and `κ`, not on the measure. -/
 def rectRatioBound (C₀ : ℕ) (C_E κ : ℝ) : ℝ :=
   max 3 (3 ^ rectRatioK₀ C₀ C_E / min (1 / 4) κ)
@@ -418,7 +418,7 @@ def rectRatioBound (C₀ : ℕ) (C_E κ : ℝ) : ℝ :=
 theorem one_le_rectRatioBound (C₀ : ℕ) (C_E κ : ℝ) : 1 ≤ rectRatioBound C₀ C_E κ :=
   le_trans (by norm_num) (le_max_left _ _)
 
-/-! ### The core construction (M05 §3.5) -/
+/-! ### The core construction -/
 
 theorem rectCore_continuousOn {ν : Measure ℂ} (hre : ∀ x : ℝ, ν {w | w.re = x} = 0)
     {x₁ x₂ y₁ y₂ : ℝ} (hQ : ν (rect x₁ x₂ y₁ y₂) < ∞) :
@@ -618,7 +618,7 @@ theorem rectCore_growth {A B : ℕ → ℝ} {C : ℝ} (hC : 1 ≤ C) (k : ℕ) (
       _ = A k + A k / (2 * C) := by ring
       _ ≤ A k + B k := by linarith
 
-/-- The final slices are not thin (M05 §3.5, Case B, via slab reverse doubling). -/
+/-- The final slices are not thin (Case B, via slab reverse doubling). -/
 theorem rectCore_slice_wide {ν : Measure ℂ} {C₀ : ℕ} {C_E κ x₁ x₂ y₁ y₂ t t' : ℝ}
     (hlw : y₂ - y₁ ≤ x₂ - x₁) (hw3 : x₂ - x₁ ≤ 3 * (y₂ - y₁)) (hx : x₁ ≤ t) (htt' : t < t')
     (ht' : t' ≤ x₂) (hQ : ν (rect x₁ x₂ y₁ y₂) ≤ C₀) (hS : ν (rect t t' y₁ y₂) = 1)

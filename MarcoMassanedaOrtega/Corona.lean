@@ -33,7 +33,7 @@ structure IsComparableGauge (N : ℂ → ℝ) (c : ℝ) : Prop where
   norm_le : ∀ w : ℂ, ‖w‖ ≤ c * N w
   le_norm : ∀ w : ℂ, N w ≤ c * ‖w‖
 
-/-! ### Elementary properties of comparable gauges (implementation helpers, blueprint §3.1) -/
+/-! ### Elementary properties of comparable gauges (implementation helpers) -/
 
 namespace IsComparableGauge
 

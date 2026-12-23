@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.Lattice
+public import MarcoMassanedaOrtega.MultiplierExistence
 
 /-!
 # Existence of multipliers (Theorem 7)
@@ -24,6 +25,9 @@ namespace FockTraces
 /-- **Theorem 7.** Every doubling weight has a multiplier; one of its zeros can be prescribed. -/
 theorem theorem7 {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsDoublingWeight φ μ) (z₀ : ℂ) :
     ∃ g : ℂ → ℂ, IsMultiplier φ μ g ∧ g z₀ = 0 := by
-  sorry
+  obtain ⟨g, R, C, hd, hz₀, hC, hsep, hdense, hgrowth⟩ := theorem17 φ μ hφ z₀
+  refine ⟨g, isMultiplier_of_bounds hφ hd hsep ⟨R, fun z ↦ ?_⟩ ⟨C, hC, hgrowth⟩, hz₀⟩
+  obtain ⟨w, hw, hzw⟩ := hdense z
+  exact ⟨w, hw, hzw⟩
 
 end FockTraces

@@ -53,7 +53,7 @@ def unitRatioBound (Cd : ℝ≥0) : ℝ :=
 theorem one_le_unitRatioBound (Cd : ℝ≥0) : 1 ≤ unitRatioBound Cd :=
   Rect.one_le_rectRatioBound _ _ _
 
-/-- **The fine partition** (blueprint §3.2): a partition of `ℂ` into rectangles of `μ`-mass `1` and
+/-- **The fine partition**: a partition of `ℂ` into rectangles of `μ`-mass `1` and
 side ratio `≤ unitRatioBound Cd`. -/
 theorem exists_unit_partition {Cd : ℝ≥0} {μ : Measure ℂ} (hμ : IsDoublingMeasure μ Cd) :
     ∃ q : ℕ → ℝ × ℝ × ℝ × ℝ,
