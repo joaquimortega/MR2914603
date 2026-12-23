@@ -7,6 +7,7 @@ module
 
 public import FockTraces.DiscreteBeurling
 public import FockTraces.Necessity
+public import FockTraces.Representation.PrincipalValue
 public import FockTraces.Sufficiency
 import MarcoMassanedaOrtega.Fock
 
@@ -34,26 +35,6 @@ open scoped ENNReal NNReal
 namespace FockTraces
 
 /-! ### Principal values -/
-
-/-- The principal value only depends on the terms of the points of `Λ`. -/
-private theorem HasPVSum.congr {Λ : Set ℂ} {a a' : ℂ → ℂ} {s : ℂ} (h : HasPVSum Λ a s)
-    (ha : ∀ l ∈ Λ, a l = a' l) : HasPVSum Λ a' s :=
-  Tendsto.congr (fun _ ↦ finsum_mem_congr rfl fun l hl ↦ ha l hl.1) h
-
-/-- An absolutely convergent series over a locally finite set has its sum as principal value. -/
-private theorem hasPVSum_of_summable {Λ : Set ℂ} (hfin : ∀ R, (Λ ∩ ball 0 R).Finite) {a : ℂ → ℂ}
-    (h : Summable fun l : Λ ↦ a l) : HasPVSum Λ a (∑' l : Λ, a l) := by
-  have hF : ∀ R : ℝ, ((Subtype.val : Λ → ℂ) ⁻¹' ball 0 R).Finite := fun R ↦
-    ((hfin R).preimage Subtype.val_injective.injOn).subset fun l hl ↦ ⟨l.property, hl⟩
-  have hT : Tendsto (fun R ↦ (hF R).toFinset) atTop atTop := by
-    refine tendsto_atTop_finset_of_monotone (fun R R' hR ↦ ?_) fun l ↦ ⟨‖(l : ℂ)‖ + 1, ?_⟩
-    · exact Finite.toFinset_subset_toFinset.2 (preimage_mono (ball_subset_ball hR))
-    · simp
-  refine (h.hasSum.comp hT).congr fun R ↦ ?_
-  rw [finsum_mem_eq_finite_toFinset_sum _ (hfin R), Function.comp_apply,
-    ← Finset.sum_image (g := Subtype.val) (f := a) Subtype.val_injective.injOn]
-  refine Finset.sum_congr (Finset.ext fun x ↦ ?_) fun _ _ ↦ rfl
-  simp [and_comm]
 
 /-- The zeros of a multiplier, one of them removed, are locally finite. -/
 private theorem finite_zeroSet_sdiff_inter_ball {φ : ℂ → ℝ} {μ : Measure ℂ}
