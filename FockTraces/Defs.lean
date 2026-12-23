@@ -132,10 +132,4 @@ structure IsSigmaType (τ : ℂ → ℂ) : Prop where
     C⁻¹ * (Real.exp (‖z‖ ^ 2) * infDist z (zeroSet τ)) ≤ ‖τ z‖ ∧
       ‖τ z‖ ≤ C * (Real.exp (‖z‖ ^ 2) * infDist z (zeroSet τ))
 
-/-- The upper uniform density `D⁺(Λ) = limsup_{r → ∞} sup_z #(Λ ∩ D̄(z, r)) / (π r²)` of
-Theorem 1. -/
-def upperUniformDensity (Λ : Set ℂ) : ℝ≥0∞ :=
-  limsup (fun r : ℝ ↦ ⨆ z : ℂ, ((Λ ∩ closedBall z r).encard : ℝ≥0∞) /
-    ENNReal.ofReal (Real.pi * r ^ 2)) atTop
-
 end FockTraces
