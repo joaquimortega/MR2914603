@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockTraces.Defs
-public import FockTraces.Beurling.Test
+public import FockTraces.Beurling.TestFunctions
 
 /-!
 # The principal value of the Beurling transform

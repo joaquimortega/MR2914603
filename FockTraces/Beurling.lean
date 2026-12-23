@@ -18,10 +18,14 @@ The operator `T f(ζ) = lim_{ε → 0} ∫_{|z - ζ| ≥ ε} f(z)/(ζ - z)² dm(
 ## Implementation notes
 
 The operator is `f ↦ -π ∂(Cf)`, extended by density from the smooth compactly supported functions,
-where it is `π` times an isometry (`FockTraces.Beurling.integral_normSq_dz_cauchyTransform`).  One
-integration by parts against the cutoff suffices for the isometry, after using `∂̄u = f` for the
-other one.  The existence and the value of the principal value are in
+where it is `π` times an isometry (`FockTraces.Beurling.integral_normSq_dz_cauchyTransform`).  The
+isometry uses two integrations by parts, of which only the second needs a cutoff: the first is that
+of `f ū`, which has compact support.  The existence and the value of the principal value are in
 `FockTraces/Beurling/PrincipalValue.lean`.
+
+SIMPLIFICATION: `HasCompactSupport.wirtingerDeriv_cauchyTransform_ae_eq_beurlingL2` of
+`TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy` (Fourier multiplier; not compiled here) would
+replace the isometry and the extension by density for smooth `f`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
