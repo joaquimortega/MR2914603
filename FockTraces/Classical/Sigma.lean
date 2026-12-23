@@ -16,6 +16,11 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
 `(i √(π/2), √(π/2))`.  The lattice is invariant under `z ↦ iz`, so the complex-linear part of the
 quasi-period map vanishes and `η(l) = 2 conj l`.  Hence `|σ(z)| e^{-|z|²}` is periodic, and it is
 comparable to the distance to the lattice since it is so on a fundamental square.
+
+## Implementation notes
+
+* The simplicity of the zeros at all the lattice points is not used: on the fundamental square the
+  only zero is `0`, and `dslope σ 0` is continuous and does not vanish there since `σ'(0) = 1`.
 -/
 
 open Complex Metric Set PeriodPair
