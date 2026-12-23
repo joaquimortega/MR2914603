@@ -206,8 +206,7 @@ private theorem ApWeight.setLIntegral_compl_ball_dual_ne_top {p q : ℝ} {W : �
 /-- The points of the disc `D^{δ/4}(λ)`, `λ ≠ b`, are away from `b`, and their distance to `b` is
 at most twice that of `λ`. -/
 private theorem le_norm_sub_of_mem_rhoBall {μ : Measure ℂ} {Λ : Set ℂ} {δ : ℝ}
-    (hδ : 0 < δ)
-    (hsep : IsRhoSeparatedWith μ δ Λ) {b l z : ℂ} (hb : b ∈ Λ) (hl : l ∈ Λ \ {b})
+    (hδ : 0 < δ) (hsep : IsRhoSeparatedWith μ δ Λ) {b l z : ℂ} (hb : b ∈ Λ) (hl : l ∈ Λ \ {b})
     (hz : z ∈ rhoBall μ l (δ / 2 / 2)) :
     δ / 2 * massRadius μ b ≤ ‖z - b‖ ∧ ‖z - b‖ ≤ 2 * ‖b - l‖ := by
   obtain ⟨hl, hlb⟩ := hl
@@ -223,7 +222,7 @@ private theorem le_norm_sub_of_mem_rhoBall {μ : Measure ℂ} {Λ : Set ℂ} {δ
   rw [← dist_eq_norm, ← dist_eq_norm]
   rw [dist_comm l b] at h5
   have : δ / 2 / 2 * massRadius μ l = δ * massRadius μ l / 4 := by ring
-  exact ⟨by linarith, by linarith [mul_pos hδ (hρ l)]⟩
+  exact ⟨by linarith, by linarith [dist_nonneg (x := b) (y := l)]⟩
 
 /-- The term of `λ` in the sum is bounded by the integral of `v(z) |z - b|^{-2q}` over the disc
 `D^δ(λ)`, if `v = ρ^{q-2}` a.e. -/
