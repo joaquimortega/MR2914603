@@ -1,0 +1,393 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Traces of functions in Fock spaces on lattices of critical density (Buckley–Massaneda–Ortega-Cerdà 2012)"
+  description: >-
+    A Lean 4 / Mathlib formalization of J. Buckley, X. Massaneda, J. Ortega-Cerdà, "Traces of functions in
+    Fock spaces on lattices of critical density", Bull. Lond. Math. Soc. 44 (2012), 222–240 (MR2914603).
+
+    Main results formalized: Theorem 2 (the values on the square lattice of critical density of the functions
+    of the classical Fock spaces, for p = 1, 1 < p < infinity and p = infinity) and Theorems 9-13 (the same on
+    the zero set of a multiplier, for a subharmonic weight whose Laplacian is a doubling measure, in terms of a
+    discrete Beurling-Ahlfors transform); Lemma 14 (representation of f by a Lagrange-type series with
+    principal values); Theorem 15 (boundedness of the discrete Beurling-Ahlfors transform when rho^(p-2) is
+    an A_p weight); Theorem 7 (existence of multipliers); Lemmas 3 and 8.
+
+    Techniques. Doubling measures and the metric rho^(-2)|dz|^2; multipliers with prescribed growth; principal
+    values by the Cauchy-Pompeiu formula with a cutoff adapted to the zeros; Schur's test and Riesz-Thorin
+    interpolation for discrete potentials; Muckenhoupt weights, sparse domination of Calderon-Zygmund operators
+    and the Beurling-Ahlfors transform on weighted L^p; the Weierstrass sigma function.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    mistakes and misprints found, and the changes and simplifications; a corrected version of the paper is
+    fixed/fock_traces_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Traces of functions in Fock spaces on lattices of critical density"
+    authors: ["Jeremiah Buckley", "Xavier Massaneda", "Joaquim Ortega-Cerdà"]
+    id: "Bull. Lond. Math. Soc. 44 (2012), 222–240; MR2914603; arXiv:1008.3201"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The source is the published version, which differs from arXiv:1008.3201v1. The mistakes and misprints
+      found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/MR2006561"
+    relationship: "builds-on"
+    note: "Marco-Massaneda-Ortega-Cerdà 2003 (private). Parts are vendored in MarcoMassanedaOrtega/, among them the existence of multipliers."
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private); it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Dependency (commit b1f62893): Calderon-Zygmund operators, maximal function, Riesz-Thorin theorem, Cauchy transform, Weierstrass sigma function."
+
+classification:
+  arxiv: ["math.CV", "math.CA"]
+  msc2020: ["30H20", "30D10", "30E05", "94A20", "30B60", "42A65", "94A12"]
+
+status:
+  scope: >-
+    Everything the paper proves, and the quoted results that its proofs use, without literature hypotheses.
+    10972 lines in FockTraces/ (29 files), besides the vendored parts; 45 theorems for lake comparator.
+    Not formalized (quoted in the paper, and not used in its proofs): Theorem 1 (Seip, Seip-Wallstén), Theorem 5 and
+    the density 1/(2 pi) of critical lattices, the paragraph on Gabor frames; the Beurling-Ahlfors transform is
+    bounded on compactly supported functions, not extended to the whole of L^p(w).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "FockTraces.theorem9"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem10"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.summable_transform_one"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem11_i"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem11_ii"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem12_i"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem12_ii"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem12_iii"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.transformSummable_of_memFock"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem13"
+      file: "FockTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_one"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_rpow"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_top"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_tau_one"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_tau_rpow"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem2_tau_top"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isSigmaType_sigma"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.exists_isSigmaType"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.exists_isLemma3Exponent"
+      file: "FockTraces/Lattice.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.IsLemma3Exponent.le_half_of_rpow"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.lemma8_i"
+      file: "FockTraces/Potentials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.lemma8_ii"
+      file: "FockTraces/Potentials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.lemma8_ii_top"
+      file: "FockTraces/Potentials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem7"
+      file: "FockTraces/Multiplier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.IsMultiplier.exists_cell_bounds"
+      file: "FockTraces/Lattice.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.lemma14_i"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.tendsto_deriv_lemma14Const"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.lemma14_ii"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.remark1"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.remark2"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.remark3"
+      file: "FockTraces/Representation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.theorem15"
+      file: "FockTraces/DiscreteBeurling.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isMuckenhoupt_iff"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isMuckenhoupt_symm"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isMuckenhoupt_two"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isMuckenhoupt_of_bounds"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.not_isMuckenhoupt_rpow"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.exists_not_isMuckenhoupt"
+      file: "FockTraces/Muckenhoupt.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.exists_weighted_beurling_bound"
+      file: "FockTraces/Beurling.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.seqNorm_lt_top_of_memFock"
+      file: "FockTraces/Estimates.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.tendsto_norm_mul_exp_cocompact"
+      file: "FockTraces/Estimates.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.memFock_top_of_memFock"
+      file: "FockTraces/Estimates.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.tsum_quotient_lt_top"
+      file: "FockTraces/Estimates.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.exists_summable_norm_rpow_neg"
+      file: "FockTraces/Lattice.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FockTraces.isSigmaType_iff_isMultiplier"
+      file: "FockTraces/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, detailed proofs of all the modules, merging, checks. Three
+        independent referee agents reviewed the statements and the proofs. Each agent worked in its own git
+        worktree with a memory-capped build wrapper; a script listed at every merge the statements that had changed.
+      cost:
+        wall_time: "one day (23 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guide for implementers (blueprint/GUIDE_impl.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the blueprint; the corrected paper."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    A weight is a pair (phi, mu) with mu the Laplacian of phi. The integrals over the curves gamma(R) are replaced
+    by the Cauchy-Pompeiu formula with a smooth cutoff. Theorem 15 is proved without the hypothesis t > 1/2, because
+    the sum (18) converges for every A_p weight. Lemma 14 is proved with the centre at any point of the lattice.
+    The proof of Theorem 13, omitted in the paper, is given. The list of changes is in NOTEBOOK.md, section 2.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+  notes: >-
+    Definitions, statements and proofs were reviewed before the implementation. After the review one statement
+    changed: exists_weighted_bound lost a hypothesis that was not used. The main statements are checked by lake
+    comparator against the self-contained FockTracesChallenge.lean.
+
+alignment:
+  namespace: "FockTraces"
+  note: "Definitions: FockTraces/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

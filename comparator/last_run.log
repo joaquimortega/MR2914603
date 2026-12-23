@@ -1,0 +1,56 @@
+Resolving dependencies
+Building FockTracesChallenge
+⚠ [18399/18401] Replayed FockTracesChallenge
+warning: FockTracesChallenge.lean:461:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:492:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:525:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:535:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:542:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:547:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:555:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:562:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:568:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:596:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:601:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:609:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:644:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:650:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:656:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:685:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:691:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:697:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:703:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:734:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:741:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:750:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:758:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:766:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:773:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:802:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:809:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:819:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:833:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:844:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:854:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:865:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:877:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:886:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:897:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:927:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:953:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:957:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:962:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:966:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:976:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:985:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:993:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:1003:8: declaration uses `sorry`
+warning: FockTracesChallenge.lean:1011:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FockTraces.theorem9, FockTraces.theorem10, FockTraces.summable_transform_one, FockTraces.theorem11_i, FockTraces.theorem11_ii, FockTraces.theorem12_i, FockTraces.theorem12_ii, FockTraces.theorem12_iii, FockTraces.transformSummable_of_memFock, FockTraces.theorem13, FockTraces.theorem2_one, FockTraces.theorem2_rpow, FockTraces.theorem2_top, FockTraces.theorem2_tau_one, FockTraces.theorem2_tau_rpow, FockTraces.theorem2_tau_top, FockTraces.isSigmaType_sigma, FockTraces.exists_isSigmaType, FockTraces.exists_isLemma3Exponent, FockTraces.IsLemma3Exponent.le_half_of_rpow, FockTraces.lemma8_i, FockTraces.lemma8_ii, FockTraces.lemma8_ii_top, FockTraces.theorem7, FockTraces.IsMultiplier.exists_cell_bounds, FockTraces.lemma14_i, FockTraces.tendsto_deriv_lemma14Const, FockTraces.lemma14_ii, FockTraces.remark1, FockTraces.remark2, FockTraces.remark3, FockTraces.theorem15, FockTraces.isMuckenhoupt_iff, FockTraces.isMuckenhoupt_symm, FockTraces.isMuckenhoupt_two, FockTraces.isMuckenhoupt_of_bounds, FockTraces.not_isMuckenhoupt_rpow, FockTraces.exists_not_isMuckenhoupt, FockTraces.exists_weighted_beurling_bound, FockTraces.seqNorm_lt_top_of_memFock, FockTraces.tendsto_norm_mul_exp_cocompact, FockTraces.memFock_top_of_memFock, FockTraces.tsum_quotient_lt_top, FockTraces.exists_summable_norm_rpow_neg, FockTraces.isSigmaType_iff_isMultiplier, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FockTracesChallenge
+Building FockTracesSolution
+Build completed successfully (21606 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FockTraces.theorem9, FockTraces.theorem10, FockTraces.summable_transform_one, FockTraces.theorem11_i, FockTraces.theorem11_ii, FockTraces.theorem12_i, FockTraces.theorem12_ii, FockTraces.theorem12_iii, FockTraces.transformSummable_of_memFock, FockTraces.theorem13, FockTraces.theorem2_one, FockTraces.theorem2_rpow, FockTraces.theorem2_top, FockTraces.theorem2_tau_one, FockTraces.theorem2_tau_rpow, FockTraces.theorem2_tau_top, FockTraces.isSigmaType_sigma, FockTraces.exists_isSigmaType, FockTraces.exists_isLemma3Exponent, FockTraces.IsLemma3Exponent.le_half_of_rpow, FockTraces.lemma8_i, FockTraces.lemma8_ii, FockTraces.lemma8_ii_top, FockTraces.theorem7, FockTraces.IsMultiplier.exists_cell_bounds, FockTraces.lemma14_i, FockTraces.tendsto_deriv_lemma14Const, FockTraces.lemma14_ii, FockTraces.remark1, FockTraces.remark2, FockTraces.remark3, FockTraces.theorem15, FockTraces.isMuckenhoupt_iff, FockTraces.isMuckenhoupt_symm, FockTraces.isMuckenhoupt_two, FockTraces.isMuckenhoupt_of_bounds, FockTraces.not_isMuckenhoupt_rpow, FockTraces.exists_not_isMuckenhoupt, FockTraces.exists_weighted_beurling_bound, FockTraces.seqNorm_lt_top_of_memFock, FockTraces.tendsto_norm_mul_exp_cocompact, FockTraces.memFock_top_of_memFock, FockTraces.tsum_quotient_lt_top, FockTraces.exists_summable_norm_rpow_neg, FockTraces.isSigmaType_iff_isMultiplier, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FockTracesSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
