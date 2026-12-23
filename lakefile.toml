@@ -1,0 +1,44 @@
+name = "FockTraces"
+version = "0.1.0"
+defaultTargets = ["FockTraces"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of complex analysis tools; Mathlib and Tau Ceti come through it, with its pins.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.3.0"
+
+[[lean_lib]]
+name = "FockTraces"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Copied from MR2754834 and MR2006561 (Marco, Massaneda, Ortega-Cerdà 2003); see the VENDORED files there.
+[[lean_lib]]
+name = "MarcoMassanedaOrtega"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
+[[lean_lib]]
+name = "FockTracesChallenge"
+
+[[lean_lib]]
+name = "FockTracesSolution"
+
+# Copied from MR2754834 (Marzo, Ortega-Cerdà 2009): the distance d_φ; see WeightedFock/VENDORED.md.
+[[lean_lib]]
+name = "WeightedFock"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
