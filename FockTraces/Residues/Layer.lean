@@ -43,45 +43,58 @@ theorem isClosed_layer (hμ : IsDoublingMeasure μ Cd) (K R : ℝ) : IsClosed (l
   isClosed_le (continuous_const.sub continuous_norm).abs
     (continuous_const.mul hμ.continuous_massRadius)
 
-/-- `ρ(z) = o(|z|)`. -/
-theorem exists_massRadius_le_mul_norm_add (hμ : IsDoublingMeasure μ Cd) {ε : ℝ} (hε : 0 < ε) :
-    ∃ M : ℝ, ∀ z, massRadius μ z ≤ ε * ‖z‖ + M := by
-  obtain ⟨t, ht⟩ := exists_isLemma3Exponent Cd
-  have ht' := ht μ hμ
-  obtain ⟨A, hA, h⟩ := ht'.exists_massRadius_le hμ (δ := 1 / 2) (by norm_num)
-  have ht0 := ht'.1
-  have ht1 := ht'.2.1
-  have hρ0 := hμ.massRadius_pos 0
-  set B := A * massRadius μ 0 ^ t with hB
-  have : 0 < B := by positivity
-  set x₀ := (B / ε) ^ t⁻¹ with hx₀
-  have hx0 : 0 < x₀ := by positivity
-  refine ⟨2 * massRadius μ 0 + B * x₀ ^ (1 - t), fun z ↦ ?_⟩
-  have h0 : 0 ≤ B * x₀ ^ (1 - t) := by positivity
-  have h1 : 0 ≤ ε * ‖z‖ := by positivity
-  rcases le_or_gt (1 / 2 * massRadius μ z) (dist z 0) with hz | hz
-  · have h2 := h z 0 hz
-    rw [← mul_assoc, ← hB, dist_zero_right] at h2
-    have h3 : B * ‖z‖ ^ (1 - t) ≤ ε * ‖z‖ + B * x₀ ^ (1 - t) := by
-      rcases le_or_gt x₀ ‖z‖ with hx | hx
-      · have hz0 : 0 < ‖z‖ := hx0.trans_le hx
-        have h4 : B / ε ≤ ‖z‖ ^ t := by
-          refine le_of_eq_of_le ?_ (Real.rpow_le_rpow hx0.le hx ht0.le)
-          rw [hx₀, Real.rpow_inv_rpow (by positivity) ht0.ne']
-        rw [div_le_iff₀ hε] at h4
-        have h5 : B * ‖z‖ ^ (1 - t) ≤ ε * ‖z‖ := by
-          have h6 : ‖z‖ ^ t * ‖z‖ ^ (1 - t) = ‖z‖ := by
-            rw [← Real.rpow_add hz0, add_sub_cancel, Real.rpow_one]
-          calc B * ‖z‖ ^ (1 - t) ≤ (‖z‖ ^ t * ε) * ‖z‖ ^ (1 - t) := by gcongr
-            _ = ε * (‖z‖ ^ t * ‖z‖ ^ (1 - t)) := by ring
-            _ = ε * ‖z‖ := by rw [h6]
-        linarith
-      · have : B * ‖z‖ ^ (1 - t) ≤ B * x₀ ^ (1 - t) := by
-          gcongr
-        linarith
-    linarith
-  · have h2 := massRadius_le_add_dist μ z 0
-    linarith
+/-- The integral of `1/ρ` on the part of the layer on the ray of argument `θ`, with respect to
+`r dr`, is at most `4 K A² R`. -/
+private theorem lintegral_Ioi_indicator_layer_le (hμ : IsDoublingMeasure μ Cd) {K A R θ : ℝ}
+    (hK : 0 ≤ K) (hA0 : 0 < A) (hR0 : 0 < R)
+    (hA : ∀ z ζ : ℂ, dist z ζ ≤ K * massRadius μ z →
+      massRadius μ ζ ≤ A * massRadius μ z ∧ massRadius μ z ≤ A * massRadius μ ζ)
+    (hsmall : K * A * massRadius μ ((R : ℂ) * (Real.cos θ + Real.sin θ * I)) ≤ R) :
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r • (layer μ K R).indicator
+        (fun z ↦ ENNReal.ofReal (massRadius μ z)⁻¹) (Complex.polarCoord.symm (r, θ)) ≤
+      ENNReal.ofReal (4 * K * A ^ 2 * R) := by
+  set z₀ : ℂ := (R : ℂ) * (Real.cos θ + Real.sin θ * I) with hz₀
+  set ρ₀ := massRadius μ z₀
+  have hρpos : 0 < ρ₀ := hμ.massRadius_pos z₀
+  have he : ‖(Real.cos θ : ℂ) + Real.sin θ * I‖ = 1 := by
+    rw [ofReal_cos, ofReal_sin, ← exp_mul_I, norm_exp_ofReal_mul_I]
+  calc _ ≤ ∫⁻ r in Ioi (0 : ℝ), (Icc (R - K * A * ρ₀) (R + K * A * ρ₀)).indicator
+          (fun _ ↦ ENNReal.ofReal (2 * R * (A / ρ₀))) r := by
+        refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+        set z := Complex.polarCoord.symm (r, θ) with hz
+        have hze : z = (r : ℂ) * (Real.cos θ + Real.sin θ * I) := by
+          rw [hz, Complex.polarCoord_symm_apply]
+        have hzn : ‖z‖ = r := by
+          rw [hze, norm_mul, he, mul_one, norm_real, Real.norm_of_nonneg hr.le]
+        by_cases hzL : z ∈ layer μ K R
+        swap
+        · simp [hzL]
+        have hzL' := hzL
+        rw [mem_layer, hzn] at hzL'
+        have hd : dist z z₀ = |R - r| := by
+          rw [dist_eq_norm, hze, hz₀, ← sub_mul, norm_mul, he, mul_one, ← ofReal_sub,
+            norm_real, Real.norm_eq_abs, abs_sub_comm]
+        obtain ⟨h1, h2⟩ := hA z z₀ (hd ▸ hzL')
+        have hρz := hμ.massRadius_pos z
+        have h3 : |R - r| ≤ K * A * ρ₀ :=
+          hzL'.trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left h2 hK)
+        have h4 := abs_le.1 h3
+        have h5 : r ∈ Icc (R - K * A * ρ₀) (R + K * A * ρ₀) :=
+          ⟨by linarith [h4.2], by linarith [h4.1]⟩
+        have h6 : r ≤ 2 * R := by linarith [h4.1]
+        have h7 : (massRadius μ z)⁻¹ ≤ A / ρ₀ := by
+          rw [le_div_iff₀ hρpos, inv_mul_le_iff₀ hρz, mul_comm]
+          exact h1
+        rw [indicator_of_mem h5, indicator_of_mem hzL, smul_eq_mul, ← ENNReal.ofReal_mul hr.le]
+        exact ENNReal.ofReal_le_ofReal (mul_le_mul h6 h7 (by positivity) (by positivity))
+    _ ≤ ∫⁻ r, (Icc (R - K * A * ρ₀) (R + K * A * ρ₀)).indicator
+          (fun _ ↦ ENNReal.ofReal (2 * R * (A / ρ₀))) r := setLIntegral_le_lintegral _ _
+    _ = ENNReal.ofReal (4 * K * A ^ 2 * R) := by
+        rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
+          ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        field_simp
+        ring
 
 /-- `∫_{L_R} dm/ρ ≤ C R`. -/
 theorem exists_lintegral_layer_le (hμ : IsDoublingMeasure μ Cd) {K : ℝ} (hK : 0 ≤ K) :
@@ -94,7 +107,7 @@ theorem exists_lintegral_layer_le (hμ : IsDoublingMeasure μ Cd) {K : ℝ} (hK 
     (by positivity)
   refine ⟨8 * π * K * A ^ 2, max 1 (2 * (K * A + 1) * M), by positivity, fun R hR ↦ ?_⟩
   have hR0 : 0 < R := one_pos.trans_le ((le_max_left _ _).trans hR)
-  set F : ℂ → ℝ≥0∞ := (layer μ K R).indicator fun z ↦ ENNReal.ofReal (massRadius μ z)⁻¹ with hF
+  set F : ℂ → ℝ≥0∞ := (layer μ K R).indicator fun z ↦ ENNReal.ofReal (massRadius μ z)⁻¹
   have hFm : Measurable F :=
     hμ.continuous_massRadius.measurable.inv.ennreal_ofReal.indicator
       (isClosed_layer hμ K R).measurableSet
@@ -109,59 +122,19 @@ theorem exists_lintegral_layer_le (hμ : IsDoublingMeasure μ Cd) {K : ℝ} (hK 
   have inner (θ : ℝ) : ∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal r • F (Complex.polarCoord.symm (r, θ)) ≤
         ENNReal.ofReal (4 * K * A ^ 2 * R) := by
+    refine lintegral_Ioi_indicator_layer_le hμ hK this hR0 hA ?_
     set z₀ : ℂ := (R : ℂ) * (Real.cos θ + Real.sin θ * I) with hz₀
-    set ρ₀ := massRadius μ z₀ with hρ₀
-    have hρpos : 0 < ρ₀ := hμ.massRadius_pos z₀
-    have he : ‖(Real.cos θ : ℂ) + Real.sin θ * I‖ = 1 := by
-      rw [ofReal_cos, ofReal_sin, ← exp_mul_I, norm_exp_ofReal_mul_I]
     have hz₀n : ‖z₀‖ = R := by
-      rw [hz₀, norm_mul, he, mul_one, norm_real, Real.norm_of_nonneg hR0.le]
-    have hsmall : (K * A + 1) * ρ₀ ≤ R := by
-      have h1 := hM z₀
-      rw [← hρ₀, hz₀n] at h1
-      have h2 : 2 * (K * A + 1) * M ≤ R := (le_max_right _ _).trans hR
-      have h3 := mul_le_mul_of_nonneg_left h1 hKA.le
-      have h4 : (K * A + 1) * (1 / (2 * (K * A + 1)) * R + M) = R / 2 + (K * A + 1) * M := by
-        field_simp
-      linarith
-    calc ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r • F (Complex.polarCoord.symm (r, θ))
-        ≤ ∫⁻ r in Ioi (0 : ℝ), (Icc (R - K * A * ρ₀) (R + K * A * ρ₀)).indicator
-            (fun _ ↦ ENNReal.ofReal (2 * R * (A / ρ₀))) r := by
-          refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-          set z := Complex.polarCoord.symm (r, θ) with hz
-          have hze : z = (r : ℂ) * (Real.cos θ + Real.sin θ * I) := by
-            rw [hz, Complex.polarCoord_symm_apply]
-          have hzn : ‖z‖ = r := by
-            rw [hze, norm_mul, he, mul_one, norm_real, Real.norm_of_nonneg hr.le]
-          by_cases hzL : z ∈ layer μ K R
-          swap
-          · simp [hF, hzL]
-          rw [mem_layer, hzn] at hzL
-          have hd : dist z z₀ = |R - r| := by
-            rw [dist_eq_norm, hze, hz₀, ← sub_mul, norm_mul, he, mul_one, ← ofReal_sub,
-              norm_real, Real.norm_eq_abs, abs_sub_comm]
-          obtain ⟨h1, h2⟩ := hA z z₀ (hd ▸ hzL)
-          have hρz := hμ.massRadius_pos z
-          have h3 : |R - r| ≤ K * A * ρ₀ :=
-            hzL.trans (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left h2 hK)
-          have h4 := abs_le.1 h3
-          have h5 : r ∈ Icc (R - K * A * ρ₀) (R + K * A * ρ₀) :=
-            ⟨by linarith [h4.2], by linarith [h4.1]⟩
-          have h6 : r ≤ 2 * R := by nlinarith [h4.1]
-          have h7 : (massRadius μ z)⁻¹ ≤ A / ρ₀ := by
-            rw [le_div_iff₀ hρpos, inv_mul_le_iff₀ hρz, mul_comm]
-            exact h1
-          rw [indicator_of_mem h5, hF, indicator_of_mem (show z ∈ layer μ K R by
-              rw [mem_layer, hzn]; exact hzL), smul_eq_mul, ← ENNReal.ofReal_mul hr.le]
-          exact ENNReal.ofReal_le_ofReal (mul_le_mul h6 h7 (by positivity) (by positivity))
-      _ ≤ ∫⁻ r, (Icc (R - K * A * ρ₀) (R + K * A * ρ₀)).indicator
-            (fun _ ↦ ENNReal.ofReal (2 * R * (A / ρ₀))) r := setLIntegral_le_lintegral _ _
-      _ = ENNReal.ofReal (4 * K * A ^ 2 * R) := by
-          rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
-            ← ENNReal.ofReal_mul (by positivity)]
-          congr 1
-          field_simp
-          ring
+      rw [hz₀, norm_mul, ofReal_cos, ofReal_sin, ← exp_mul_I, norm_exp_ofReal_mul_I, mul_one,
+        norm_real, Real.norm_of_nonneg hR0.le]
+    have h1 := hM z₀
+    rw [hz₀n] at h1
+    have h2 : 2 * (K * A + 1) * M ≤ R := (le_max_right _ _).trans hR
+    have h3 := mul_le_mul_of_nonneg_left h1 hKA.le
+    have h4 : (K * A + 1) * (1 / (2 * (K * A + 1)) * R + M) = R / 2 + (K * A + 1) * M := by
+      field_simp
+    have := hμ.massRadius_pos z₀
+    linarith
   calc ∫⁻ z in layer μ K R, ENNReal.ofReal (massRadius μ z)⁻¹
       = ∫⁻ z, F z := (lintegral_indicator (isClosed_layer hμ K R).measurableSet _).symm
     _ = ∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
@@ -180,10 +153,8 @@ theorem exists_lintegral_layer_le (hμ : IsDoublingMeasure μ Cd) {K : ℝ} (hK 
 /-- A `ρ`-separated set is countable. -/
 theorem countable_of_isRhoSeparated (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
     (hΛ : IsRhoSeparated μ Λ) : Λ.Countable := by
-  have h : Λ = ⋃ n : ℕ, Λ ∩ closedBall 0 n := by
-    rw [← inter_iUnion, iUnion_closedBall_nat, inter_univ]
-  rw [h]
-  exact countable_iUnion fun n ↦ (finite_inter_closedBall hμ hΛ 0 n).countable
+  obtain ⟨δ, hδ, hsep⟩ := hΛ
+  exact IsRhoSeparatedWith.countable hμ hδ hsep
 
 /-- `∑_{λ ∈ Λ ∩ L_R} ρ(λ) ≤ C R`. -/
 theorem exists_tsum_massRadius_layer_le (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
@@ -262,6 +233,36 @@ theorem exists_tsum_massRadius_layer_le (hμ : IsDoublingMeasure μ Cd) {Λ : Se
     (Or.inl (ENNReal.ofReal_pos.2 hc0).ne') (Or.inl ENNReal.ofReal_ne_top), mul_comm]
   exact key
 
+/-- The integral of `|z - c|⁻¹` over the disc of radius `r` centred at `c` is at most `2 π r`. -/
+private theorem lintegral_closedBall_inv_norm_sub_le (c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    ∫⁻ z in closedBall c r, ENNReal.ofReal ‖z - c‖⁻¹ ≤ ENNReal.ofReal (2 * π * r) := by
+  have hi : Integrable (fun z : ℂ ↦ ‖z - c‖⁻¹) (volume.restrict (closedBall c r)) := by
+    simpa only [norm_inv, norm_sub_rev c] using
+      ((Complex.locallyIntegrable_sub_inv c).integrableOn_isCompact (isCompact_closedBall c r)).norm
+  rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun z ↦ by positivity),
+    TauCeti.integral_norm_sub_inv_closedBall hr c]
+
+/-- The distance from `z` to a `ρ`-separated and relatively dense `Λ` is attained at a point `λ`
+with `|z - λ| ≤ R₁ ρ(z)`. -/
+private theorem exists_infDist_eq_dist (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
+    (hΛ : IsRhoSeparated μ Λ) {R₁ : ℝ} {z : ℂ} (hdense : ∃ l ∈ Λ, dist z l ≤ R₁ * massRadius μ z) :
+    ∃ l ∈ Λ, dist z l ≤ R₁ * massRadius μ z ∧ infDist z Λ = dist z l := by
+  obtain ⟨l₀, hl₀, hd₀⟩ := hdense
+  set N := Λ ∩ closedBall z (R₁ * massRadius μ z)
+  have hNfin : N.Finite := finite_inter_closedBall hμ hΛ _ _
+  have hl₀N : l₀ ∈ N := ⟨hl₀, by rwa [mem_closedBall, dist_comm]⟩
+  obtain ⟨l, hlN, hmin⟩ := exists_min_image N (fun l ↦ dist z l) hNfin ⟨l₀, hl₀N⟩
+  have hdl : dist z l ≤ R₁ * massRadius μ z := by
+    rw [dist_comm]
+    exact hlN.2
+  refine ⟨l, hlN.1, hdl,
+    le_antisymm (infDist_le_dist_of_mem hlN.1) ((le_infDist ⟨l₀, hl₀⟩).2 fun m hm ↦ ?_)⟩
+  by_cases hmN : m ∈ N
+  · exact hmin m hmN
+  have : ¬dist m z ≤ R₁ * massRadius μ z := fun h ↦ hmN ⟨hm, h⟩
+  rw [dist_comm] at this
+  linarith
+
 /-- `∫_{L_R} dm/d(z, Λ) ≤ C R` for a `ρ`-separated and relatively dense `Λ`. -/
 theorem exists_lintegral_inv_infDist_layer_le (hμ : IsDoublingMeasure μ Cd) {Λ : Set ℂ}
     (hΛ : IsRhoSeparated μ Λ) {R₁ : ℝ} (hdense : ∀ z, ∃ l ∈ Λ, dist z l ≤ R₁ * massRadius μ z)
@@ -286,27 +287,13 @@ theorem exists_lintegral_inv_infDist_layer_le (hμ : IsDoublingMeasure μ Cd) {�
   have hpt : ∀ z ∈ layer μ K R, ENNReal.ofReal (infDist z Λ)⁻¹ ≤ ∑' l, G l z := by
     intro z hz
     have hρz := hμ.massRadius_pos z
-    obtain ⟨l₀, hl₀, hd₀⟩ := hdense z
-    set N := Λ ∩ closedBall z (R₁ * massRadius μ z) with hN
-    have hNfin : N.Finite := finite_inter_closedBall hμ hΛ _ _
-    have hl₀N : l₀ ∈ N := ⟨hl₀, by rwa [mem_closedBall, dist_comm]⟩
-    obtain ⟨l, hlN, hmin⟩ := exists_min_image N (fun l ↦ dist z l) hNfin ⟨l₀, hl₀N⟩
-    have hdl : dist z l ≤ R₁ * massRadius μ z := by
-      rw [dist_comm]
-      exact hlN.2
-    have hinf : infDist z Λ = dist z l := by
-      refine le_antisymm (infDist_le_dist_of_mem hlN.1) ((le_infDist ⟨l₀, hl₀⟩).2 fun m hm ↦ ?_)
-      by_cases hmN : m ∈ N
-      · exact hmin m hmN
-      have : ¬dist m z ≤ R₁ * massRadius μ z := fun h ↦ hmN ⟨hm, h⟩
-      rw [dist_comm] at this
-      linarith
+    obtain ⟨l, hlΛ, hdl, hinf⟩ := exists_infDist_eq_dist hμ hΛ (hdense z)
     obtain ⟨h1, h2⟩ := hA z l hdl
     have hzl : dist z l ≤ R₁ * A * massRadius μ l := by
       rw [mul_assoc]
       exact hdl.trans (mul_le_mul_of_nonneg_left h2 hR₁)
     have hlT : l ∈ T := by
-      refine ⟨hlN.1, ?_⟩
+      refine ⟨hlΛ, ?_⟩
       rw [mem_layer]
       have h3 : |‖z‖ - ‖l‖| ≤ dist z l := by
         rw [dist_eq_norm]
@@ -321,19 +308,9 @@ theorem exists_lintegral_inv_infDist_layer_le (hμ : IsDoublingMeasure μ Cd) {�
   have hint (l : ↥T) : ∫⁻ z, G l z ≤
       ENNReal.ofReal (2 * π * (R₁ * A)) * ENNReal.ofReal (massRadius μ l) := by
     have hρ := hμ.massRadius_pos l
-    have hr : 0 ≤ R₁ * A * massRadius μ l := by positivity
-    have hi : Integrable (fun z : ℂ ↦ ‖z - l‖⁻¹)
-        (volume.restrict (closedBall (l : ℂ) (R₁ * A * massRadius μ l))) := by
-      simpa only [norm_inv, norm_sub_rev (l : ℂ)] using
-        ((Complex.locallyIntegrable_sub_inv (l : ℂ)).integrableOn_isCompact
-          (isCompact_closedBall (l : ℂ) (R₁ * A * massRadius μ l))).norm
-    have h2 := TauCeti.integral_norm_sub_inv_closedBall_le_add (c := (l : ℂ)) (w := (l : ℂ))
-      (R := 0) hr (mem_closedBall_self le_rfl)
-    rw [lintegral_indicator measurableSet_closedBall,
-      ← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall fun z ↦ by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal (h2.trans_eq ?_)
-    ring
+    rw [lintegral_indicator measurableSet_closedBall, ← ENNReal.ofReal_mul (by positivity),
+      mul_assoc (2 * π)]
+    exact lintegral_closedBall_inv_norm_sub_le _ (by positivity)
   calc ∫⁻ z in layer μ K R, ENNReal.ofReal (infDist z Λ)⁻¹
       ≤ ∫⁻ z in layer μ K R, ∑' l, G l z :=
         setLIntegral_mono' (isClosed_layer hμ K R).measurableSet hpt
